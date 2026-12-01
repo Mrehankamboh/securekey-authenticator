@@ -41,7 +41,7 @@ export function OtpCodeBlock({
           void copyCode()
         }}
         disabled={!code}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-muted transition duration-200 hover:border-accent/40 hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink/40 px-2.5 py-1.5 text-xs font-semibold text-muted transition duration-200 hover:border-accent/50 hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
       >
         {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
         {copied ? 'Copied' : copyError ? 'Failed' : 'Copy'}

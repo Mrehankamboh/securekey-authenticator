@@ -13,10 +13,10 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Search accounts"
+        placeholder="Search issuer or account"
         type="search"
         autoComplete="off"
-        className="w-full rounded-xl border border-line bg-panel py-2.5 pr-3 pl-9 text-sm outline-none placeholder:text-muted/70 focus:border-accent/60"
+        className="w-full rounded-2xl border border-line bg-ink/70 py-2.5 pr-3 pl-9 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] outline-none placeholder:text-muted/70 focus:border-accent/60"
       />
     </label>
   )

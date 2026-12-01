@@ -18,11 +18,11 @@ interface AccountCardProps {
 
 function AccountCardView({ account, onOpen, onToggleFavorite, onMove, selected, onSelect, grouped }: AccountCardProps) {
   return (
-    <article className="rounded-2xl border border-line bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition duration-200 hover:border-accent/40">
+    <article className="glass rounded-3xl transition duration-200 hover:-translate-y-0.5 hover:border-accent/45">
       <button
         type="button"
         onClick={() => onOpen(account.id)}
-        className="flex w-full items-start gap-3 rounded-2xl px-3 pt-3 pb-1 text-left"
+        className="flex w-full items-start gap-3 rounded-3xl px-3.5 pt-3.5 pb-1 text-left"
       >
         {onSelect ? (
           <input
@@ -39,16 +39,16 @@ function AccountCardView({ account, onOpen, onToggleFavorite, onMove, selected, 
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold tracking-tight">{account.issuer}</span>
               <span className="mt-0.5 block truncate text-xs text-muted">{accountLabel(account)}</span>
-              <span className="mt-1 flex items-center gap-1.5 text-[10px] text-muted">
-                <span>{categoryName(account)}</span>
-                {isRecent(account) ? <span className="text-accent">New</span> : null}
+              <span className="mt-1.5 flex items-center gap-1.5">
+                <span className="chip">{categoryName(account)}</span>
+                {isRecent(account) ? <span className="chip chip-on">New</span> : null}
               </span>
             </span>
             <CountdownRing period={account.period} />
           </span>
         </span>
       </button>
-      <div className="flex items-center justify-between gap-2 px-3 pt-1.5 pb-3">
+      <div className="flex items-center justify-between gap-2 px-3.5 pt-2 pb-3.5">
         <div className="min-w-0 flex-1">
           <OtpCodeBlock account={account} grouped={grouped} />
         </div>

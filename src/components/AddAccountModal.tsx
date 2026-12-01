@@ -31,7 +31,7 @@ const EMPTY_FORM: AccountFormValues = {
 }
 
 const fieldClass =
-  'w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent/60'
+  'w-full rounded-2xl border border-line bg-ink/80 px-3 py-2.5 text-sm outline-none focus:border-accent/60'
 
 export function AddAccountModal({ mode, surface, initialValues, categories = [], onClose, onSave }: AddAccountModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -123,8 +123,8 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
       <form
         className={
           surface === 'popup'
-            ? 'flex h-full flex-col bg-ink'
-            : 'flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_rgba(0,0,0,0.45)]'
+            ? 'surface-bg flex h-full flex-col'
+            : 'glass flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-3xl shadow-[0_24px_80px_rgba(0,0,0,0.45)]'
         }
         onSubmit={(event) => void onSubmit(event)}
         autoComplete="off"
@@ -149,7 +149,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
 
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
           {mode === 'add' ? (
-            <div className="grid grid-cols-2 rounded-xl border border-line p-1" role="tablist" aria-label="Add method">
+            <div className="grid grid-cols-2 rounded-2xl border border-line bg-ink/50 p-1" role="tablist" aria-label="Add method">
               <TabButton pressed={method === 'manual'} onClick={() => setMethod('manual')}>
                 Manual
               </TabButton>
@@ -358,8 +358,8 @@ function TabButton({
       onClick={onClick}
       className={
         pressed
-          ? 'rounded-lg bg-white/10 px-3 py-1.5 text-sm font-medium text-text'
-          : 'rounded-lg px-3 py-1.5 text-sm font-medium text-muted transition duration-200 hover:text-text'
+          ? 'rounded-xl bg-accent/16 px-3 py-2 text-sm font-semibold text-text'
+          : 'rounded-xl px-3 py-2 text-sm font-medium text-muted transition duration-200 hover:text-text'
       }
     >
       {children}

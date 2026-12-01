@@ -29,7 +29,7 @@ export function AccountDetails({ account, onBack, onEdit, onRemove, grouped }: A
         Accounts
       </button>
 
-      <div className="rounded-2xl border border-line bg-card p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+      <div className="glass rounded-3xl p-4">
         <div className="flex items-start gap-3">
           <IssuerBadge issuer={account.issuer} />
           <div className="min-w-0 flex-1">
@@ -68,21 +68,21 @@ export function AccountDetails({ account, onBack, onEdit, onRemove, grouped }: A
         <button
           type="button"
           onClick={onEdit}
-          className="flex-1 rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40"
+          className="flex-1 rounded-2xl border border-line bg-ink/40 px-3 py-2.5 text-sm font-medium transition duration-200 hover:border-accent/40"
         >
           Edit
         </button>
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="flex-1 rounded-xl border border-danger/40 px-3 py-2 text-sm font-medium text-danger transition duration-200 hover:bg-danger/10"
+          className="flex-1 rounded-2xl border border-danger/40 px-3 py-2.5 text-sm font-medium text-danger transition duration-200 hover:bg-danger/10"
         >
           Remove
         </button>
       </div>
 
       {confirming ? (
-        <div className="rounded-2xl border border-line bg-panel p-3" role="alertdialog" aria-labelledby="remove-title">
+        <div className="glass rounded-3xl p-3.5" role="alertdialog" aria-labelledby="remove-title">
           <p id="remove-title" className="text-sm font-medium">
             Remove this account?
           </p>
@@ -113,7 +113,7 @@ export function AccountDetails({ account, onBack, onEdit, onRemove, grouped }: A
 
 function Detail({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-line bg-panel px-2 py-2">
+    <div className="rounded-2xl border border-line bg-ink/45 px-2 py-2.5">
       <dt className="text-[10px] tracking-wide text-muted uppercase">{label}</dt>
       <dd className="mt-1 text-sm font-medium">{value}</dd>
     </div>
