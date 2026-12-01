@@ -48,7 +48,7 @@ export function LoginAssistant({ surface, accounts }: LoginAssistantProps) {
 
   if (surface === 'dashboard') {
     return (
-      <section className="rounded-2xl border border-line bg-card px-4 py-3">
+      <section className="glass rounded-3xl px-4 py-3.5">
         <h2 className="text-sm font-semibold tracking-tight">Login assistant</h2>
         <p className="mt-1 text-xs leading-5 text-muted">
           Open the SecureKey popup on a verification page to fill a code. The form is not submitted for you.
@@ -62,7 +62,7 @@ export function LoginAssistant({ surface, accounts }: LoginAssistantProps) {
   }
 
   if (status.state === 'unsupported') {
-    return <p className="text-xs leading-5 text-muted">{status.detail}</p>
+    return <p className="rounded-2xl border border-line/80 bg-ink/35 px-3 py-2 text-xs leading-5 text-muted">{status.detail}</p>
   }
 
   const matches = status.found ? matchingAccounts(accounts, status.hostname) : []
@@ -84,7 +84,7 @@ export function LoginAssistant({ surface, accounts }: LoginAssistantProps) {
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card px-3 py-3">
+    <section className="glass rounded-3xl px-3.5 py-3.5">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold tracking-tight">This site</h2>
@@ -163,7 +163,7 @@ function AssistantAccount({
 }) {
   const live = useLiveTotp(account)
   return (
-    <li className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-2">
+    <li className="flex items-center gap-2 rounded-2xl border border-line bg-ink/40 px-2.5 py-2">
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-semibold">{account.issuer}</p>
         <p className="truncate text-[11px] text-muted">{accountLabel(account)}</p>
@@ -173,7 +173,7 @@ function AssistantAccount({
         type="button"
         disabled={busy || !live.code}
         onClick={onFill}
-        className="shrink-0 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-ink disabled:opacity-60"
+        className="shrink-0 rounded-xl bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-ink disabled:opacity-60"
       >
         {busy ? 'Filling…' : 'Fill code'}
       </button>

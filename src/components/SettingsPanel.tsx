@@ -82,12 +82,12 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
 
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl border border-line bg-card p-4">
+      <section className="glass rounded-3xl p-4">
         <h2 className="text-sm font-semibold tracking-tight">Appearance</h2>
         <label className="mt-3 block text-xs text-muted">
           Theme
           <select
-            className="mt-1.5 w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-text"
+            className="control mt-1.5 w-full py-2 text-sm"
             value={settings.theme}
             onChange={(event) => void update({ theme: event.target.value as ThemeChoice })}
           >
@@ -98,7 +98,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
         <label className="mt-3 block text-xs text-muted">
           Code style
           <select
-            className="mt-1.5 w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-text"
+            className="control mt-1.5 w-full py-2 text-sm"
             value={settings.codeStyle}
             onChange={(event) => void update({ codeStyle: event.target.value as CodeStyle })}
           >
@@ -108,12 +108,12 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
         </label>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-4">
+      <section className="glass rounded-3xl p-4">
         <h2 className="text-sm font-semibold tracking-tight">Security</h2>
         <label className="mt-3 block text-xs text-muted">
           Auto-lock
           <select
-            className="mt-1.5 w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-text"
+            className="control mt-1.5 w-full py-2 text-sm"
             value={settings.autoLockMinutes}
             onChange={(event) => void update({ autoLockMinutes: Number(event.target.value) as AutoLockMinutes })}
           >
@@ -126,7 +126,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
         <label className="mt-3 block text-xs text-muted">
           Clear copied codes
           <select
-            className="mt-1.5 w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-text"
+            className="control mt-1.5 w-full py-2 text-sm"
             value={settings.clipboardSeconds}
             onChange={(event) => void update({ clipboardSeconds: Number(event.target.value) as ClipboardSeconds })}
           >
@@ -142,7 +142,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
         </p>
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-4">
+      <section className="glass rounded-3xl p-4">
         <h2 className="text-sm font-semibold tracking-tight">Encrypted backup</h2>
         <form className="mt-3 space-y-2" onSubmit={(event) => void exportBackup(event)} autoComplete="off">
           <input className={fieldClass} type="password" value={backupPassword} placeholder="Backup password" autoComplete="new-password" onChange={(event) => setBackupPassword(event.target.value)} />
@@ -179,7 +179,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
         {error ? <p role="alert" className="mt-3 text-xs leading-5 text-danger">{error}</p> : null}
       </section>
 
-      <section className="rounded-2xl border border-line bg-card p-4 text-xs leading-5 text-muted">
+      <section className="glass rounded-3xl p-4 text-xs leading-5 text-muted">
         <h2 className="text-sm font-semibold tracking-tight text-text">About</h2>
         <p className="mt-2">SecureKey Authenticator 1.0.0. Codes are generated on this device and are not sent to a server.</p>
         <p className="mt-2">Privacy: secrets stay in the encrypted vault. Backups are a separate encrypted file. The login assistant sends only an approved code to the open site.</p>
@@ -264,7 +264,7 @@ function FingerprintSetting() {
   )
 }
 
-const fieldClass = 'w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm text-text outline-none focus:border-accent/60'
+const fieldClass = 'w-full rounded-2xl border border-line bg-ink/80 px-3 py-2.5 text-sm text-text outline-none focus:border-accent/60'
 
 function downloadBackup(file: { createdAt: number }) {
   const blob = new Blob([JSON.stringify(file)], { type: 'application/json' })

@@ -1,4 +1,4 @@
-import { Lock, Plus, SquareArrowOutUpRight } from 'lucide-react'
+import { LayoutGrid, Lock, Plus, Settings, SquareArrowOutUpRight, Star } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AccountCard } from '@/components/AccountCard'
@@ -299,8 +299,11 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   }
 
   const list = (
-    <div className={surface === 'popup' ? 'space-y-2.5' : 'space-y-3'}>
-      <p className="text-[11px] leading-4 text-muted">Encrypted with your master password.</p>
+    <div className={surface === 'popup' ? 'space-y-2.5' : 'space-y-4'}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">On this device</p>
+        <span className="chip chip-on">{accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}</span>
+      </div>
       {gate === 'unlocked' ? <LoginAssistant surface={surface} accounts={accounts} /> : null}
       {accounts.length > 0 ? (
         <>
@@ -308,7 +311,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           <div className="flex flex-wrap items-center gap-1.5">
             <select
               aria-label="Sort accounts"
-              className="min-w-0 flex-1 rounded-lg border border-line bg-ink px-2 py-1.5 text-xs text-text"
+              className="control flex-1"
               value={sortMode}
               onChange={(event) => setSortMode(event.target.value as SortMode)}
             >
@@ -318,7 +321,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
             </select>
             <select
               aria-label="Filter by group"
-              className="min-w-0 flex-1 rounded-lg border border-line bg-ink px-2 py-1.5 text-xs text-text"
+              className="control flex-1"
               value={categoryFilter}
               onChange={(event) => setCategoryFilter(event.target.value)}
             >
@@ -333,12 +336,9 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
               type="button"
               aria-pressed={favoritesOnly}
               onClick={() => setFavoritesOnly((current) => !current)}
-              className={
-                favoritesOnly
-                  ? 'rounded-lg bg-white/10 px-2 py-1.5 text-xs font-medium text-text'
-                  : 'rounded-lg border border-line px-2 py-1.5 text-xs text-muted'
-              }
+              className={favoritesOnly ? 'chip chip-on inline-flex items-center gap-1' : 'chip inline-flex items-center gap-1'}
             >
+              <Star size={11} aria-hidden="true" />
               Favorites
             </button>
           </div>
@@ -346,7 +346,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="rounded-lg border border-line px-2 py-1.5 text-xs text-muted"
+                className="chip"
                 onClick={() => {
                   setSelecting((current) => !current)
                   setSelectedIds([])
@@ -361,7 +361,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
                   </button>
                   <input
                     aria-label="Group for selected accounts"
-                    className="w-36 rounded-lg border border-line bg-ink px-2 py-1.5 text-xs"
+                    className="control w-36"
                     value={bulkGroup}
                     maxLength={32}
                     placeholder="Group name"
@@ -396,7 +396,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           }
         />
       ) : (
-        <div className={surface === 'dashboard' ? 'grid gap-3 sm:grid-cols-2' : 'space-y-3'}>
+        <div className={surface === 'dashboard' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-3'}>
           {visible.map((account) => (
             <AccountCard
               key={account.id}
@@ -534,12 +534,12 @@ function PopupShell({
 }) {
   return (
     <div className="surface-bg flex h-full flex-col text-text">
-      <header className="flex items-center justify-between gap-3 border-b border-line px-3.5 py-2.5">
+      <header className="flex items-center justify-between gap-3 px-3.5 pt-3 pb-2">
         <div className="flex items-center gap-2.5">
           <BrandMark />
           <div>
-            <p className="text-sm font-semibold tracking-tight">SecureKey</p>
-            <p className="text-[11px] text-muted">Authenticator</p>
+            <p className="text-[10px] font-semibold tracking-[0.18em] text-accent uppercase">SecureKey</p>
+            <p className="text-sm font-semibold tracking-tight">Authenticator</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -547,16 +547,16 @@ function PopupShell({
           <button
             type="button"
             onClick={onOpenDashboard}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-[11px] font-medium text-muted transition duration-200 hover:border-accent/40 hover:text-text"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink/40 px-2 py-1.5 text-[11px] font-semibold text-muted transition duration-200 hover:border-accent/40 hover:text-text"
           >
             <SquareArrowOutUpRight size={13} aria-hidden="true" />
             Dashboard
           </button>
         </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-2.5">{children}</div>
+      <div className="scroll-pane min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">{children}</div>
       {showAdd ? (
-        <footer className="border-t border-line p-2.5">
+        <footer className="px-3.5 pt-1 pb-3">
           <AddButton onClick={onAdd} />
         </footer>
       ) : null}
@@ -581,22 +581,23 @@ function DashboardShell({
 }) {
   return (
     <div className="surface-bg min-h-screen text-text">
-      <div className="mx-auto grid min-h-screen max-w-6xl md:grid-cols-[240px_1fr]">
-        <aside className="flex flex-col border-b border-line px-4 py-4 md:min-h-screen md:border-r md:border-b-0 md:px-3 md:py-5">
+      <div className="mx-auto grid min-h-screen max-w-7xl md:grid-cols-[260px_1fr]">
+        <aside className="flex flex-col border-b border-line/80 bg-panel/35 px-4 py-5 backdrop-blur-md md:min-h-screen md:border-r md:border-b-0 md:px-4 md:py-6">
           <div className="flex items-center gap-2.5 px-2">
             <BrandMark />
             <div>
-              <p className="text-sm font-semibold tracking-tight">SecureKey</p>
-              <p className="text-[11px] text-muted">Authenticator</p>
+              <p className="text-[10px] font-semibold tracking-[0.18em] text-accent uppercase">SecureKey</p>
+              <p className="text-sm font-semibold tracking-tight">Authenticator</p>
             </div>
           </div>
-          <nav className="mt-6 space-y-1" aria-label="Dashboard">
+          <nav className="mt-8 space-y-1.5" aria-label="Dashboard">
             <button
               type="button"
               aria-current={view === 'accounts' ? 'page' : undefined}
               onClick={() => onView('accounts')}
               className={navClass(view === 'accounts')}
             >
+              <LayoutGrid size={16} aria-hidden="true" />
               Accounts
             </button>
             <button
@@ -605,19 +606,21 @@ function DashboardShell({
               onClick={() => onView('settings')}
               className={navClass(view === 'settings')}
             >
+              <Settings size={16} aria-hidden="true" />
               Settings
             </button>
           </nav>
-          <p className="mt-6 px-3 text-[11px] leading-5 text-muted md:mt-auto md:py-4">
+          <div className="glass mt-6 rounded-3xl px-3.5 py-3 text-[11px] leading-5 text-muted md:mt-auto">
             Codes stay on this device and are encrypted with your master password. If you forget that password, the accounts cannot be recovered. Backups use a separate password.
-          </p>
+          </div>
         </aside>
-        <main className="px-4 py-5 sm:px-8">
-          <div className="mb-5 flex items-center justify-between gap-3">
+        <main className="px-4 py-6 sm:px-8 lg:px-10">
+          <div className="mb-6 flex items-end justify-between gap-3">
             <div>
-              <h1 className="text-lg font-semibold tracking-tight">{view === 'settings' ? 'Settings' : 'Accounts'}</h1>
-              <p className="text-xs text-muted">
-                {view === 'settings' ? 'Theme, lock, and encrypted backup.' : 'A local view of your authenticator.'}
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Vault</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight">{view === 'settings' ? 'Settings' : 'Accounts'}</h1>
+              <p className="mt-1 text-sm text-muted">
+                {view === 'settings' ? 'Theme, lock, fingerprint, and encrypted backup.' : 'Local codes, encrypted before they are saved.'}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -629,7 +632,7 @@ function DashboardShell({
               ) : null}
             </div>
           </div>
-          {children}
+          <div className={view === 'settings' ? 'max-w-3xl' : ''}>{children}</div>
           {showAdd ? (
             <div className="mt-4 sm:hidden">
               <AddButton onClick={onAdd} />
@@ -667,8 +670,8 @@ function accountFrom(id: string, values: AccountFormValues, secret: string, prev
 
 function navClass(active: boolean) {
   return active
-    ? 'w-full rounded-xl bg-white/5 px-3 py-2 text-left text-sm font-medium'
-    : 'w-full rounded-xl px-3 py-2 text-left text-sm text-muted transition duration-200 hover:text-text'
+    ? 'flex w-full items-center gap-2.5 rounded-2xl bg-accent/12 px-3 py-2.5 text-left text-sm font-semibold text-text'
+    : 'flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm text-muted transition duration-200 hover:bg-black/5 hover:text-text'
 }
 
 function LockButton({ onClick }: { onClick: () => void }) {
@@ -676,7 +679,7 @@ function LockButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2 py-1.5 text-[11px] font-medium text-muted transition duration-200 hover:border-accent/40 hover:text-text"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink/40 px-2.5 py-1.5 text-[11px] font-semibold text-muted transition duration-200 hover:border-accent/40 hover:text-text"
     >
       <Lock size={13} aria-hidden="true" />
       Lock
@@ -689,7 +692,7 @@ function AddButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-ink transition duration-200 hover:brightness-110 focus-visible:outline-white sm:w-auto"
+      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-3.5 py-2.5 text-sm font-semibold text-ink shadow-[0_10px_24px_rgba(62,224,176,0.22)] transition duration-200 hover:brightness-110 focus-visible:outline-white sm:w-auto"
     >
       <Plus size={16} aria-hidden="true" />
       Add account

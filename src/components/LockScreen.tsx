@@ -1,4 +1,4 @@
-import { Fingerprint } from 'lucide-react'
+import { Fingerprint, LockKeyhole } from 'lucide-react'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { checkPassword } from '@/utils/password'
@@ -14,7 +14,7 @@ interface LockScreenProps {
 }
 
 const fieldClass =
-  'w-full rounded-xl border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent/60'
+  'w-full rounded-2xl border border-line bg-ink/80 px-3.5 py-2.5 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] outline-none focus:border-accent/60'
 
 export function LockScreen({ mode, busy, error, migrationCount, fingerprint = false, onFingerprint, onSubmit }: LockScreenProps) {
   const [password, setPassword] = useState('')
@@ -45,12 +45,16 @@ export function LockScreen({ mode, busy, error, migrationCount, fingerprint = fa
   }
 
   return (
-    <form className="space-y-3" onSubmit={submit} autoComplete="off">
-      <div>
-        <h2 className="text-base font-semibold tracking-tight">
+    <div className="flex min-h-full items-center py-1">
+    <form className="glass w-full space-y-3.5 rounded-3xl px-4 py-5" onSubmit={submit} autoComplete="off">
+      <div className="text-center">
+        <div className="lock-orb">
+          <LockKeyhole size={26} strokeWidth={2.1} aria-hidden="true" />
+        </div>
+        <h2 className="mt-4 text-lg font-semibold tracking-tight">
           {mode === 'setup' ? 'Create a master password' : 'Unlock SecureKey'}
         </h2>
-        <p className="mt-1 text-xs leading-5 text-muted">
+        <p className="mt-1.5 text-xs leading-5 text-muted">
           {mode === 'setup'
             ? 'This password encrypts every account on this device. If you forget it, the accounts cannot be recovered. There is no reset.'
             : fingerprint
@@ -63,7 +67,7 @@ export function LockScreen({ mode, busy, error, migrationCount, fingerprint = fa
           type="button"
           disabled={busy}
           onClick={onFingerprint}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-line px-3 py-2.5 text-sm font-semibold transition duration-200 hover:border-accent/40 focus-visible:outline-white disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-accent/35 bg-accent/10 px-3 py-2.5 text-sm font-semibold transition duration-200 hover:bg-accent/16 focus-visible:outline-white disabled:opacity-60"
         >
           <Fingerprint size={16} aria-hidden="true" />
           {busy ? 'Waiting for your fingerprint…' : 'Unlock with fingerprint'}
@@ -117,10 +121,11 @@ export function LockScreen({ mode, busy, error, migrationCount, fingerprint = fa
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex w-full items-center justify-center rounded-xl bg-accent px-3 py-2.5 text-sm font-semibold text-ink transition duration-200 hover:brightness-110 focus-visible:outline-white disabled:opacity-60"
+        className="inline-flex w-full items-center justify-center rounded-2xl bg-accent px-3 py-2.5 text-sm font-semibold text-ink shadow-[0_10px_24px_rgba(62,224,176,0.22)] transition duration-200 hover:brightness-110 focus-visible:outline-white disabled:opacity-60"
       >
         {busy ? (mode === 'setup' ? 'Encrypting…' : 'Unlocking…') : mode === 'setup' ? 'Create password' : 'Unlock'}
       </button>
     </form>
+    </div>
   )
 }

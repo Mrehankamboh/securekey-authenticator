@@ -28,25 +28,24 @@ export function OTPDisplay({
     )
   }
 
-  if (!code) {
-    const mask = digits === 8 ? '•••• ••••' : digits === 7 ? '••• ••••' : '••• •••'
-    return (
-      <p className="font-mono text-[1.45rem] leading-none tracking-[0.16em] text-text/40" aria-label="Code loading">
-        {mask}
-      </p>
-    )
-  }
-
+  const shown = code ? (grouped ? formatOtp(code) : code) : maskFor(digits)
   return (
-    <p
-      className={
-        large
-          ? 'font-mono text-[2rem] leading-none tracking-[0.14em] text-text'
-          : 'font-mono text-[1.65rem] leading-none tracking-[0.14em] text-text'
-      }
-      aria-label="Current verification code"
-    >
-      {grouped ? formatOtp(code) : code}
+    <p className="otp-row" aria-label={code ? 'Current verification code' : 'Code loading'}>
+      {[...shown].map((char, index) =>
+        char === ' ' ? (
+          <span key={`${char}-${index}`} className="otp-gap" />
+        ) : (
+          <span key={`${char}-${index}`} className={large ? 'otp-digit otp-digit-lg' : code ? 'otp-digit' : 'otp-digit is-empty'}>
+            {char}
+          </span>
+        ),
+      )}
     </p>
   )
+}
+
+function maskFor(digits: TotpDigits) {
+  if (digits === 8) return '•••• ••••'
+  if (digits === 7) return '••• ••••'
+  return '••• •••'
 }
