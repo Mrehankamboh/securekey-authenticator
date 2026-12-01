@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Cascadia Mono", ui-monospace, monospace;
+  --color-ink: #08090d;
+  --color-panel: #10131a;
+  --color-card: #161b24;
+  --color-line: #2a3142;
+  --color-muted: #9aa3b5;
+  --color-text: #f5f7fb;
+  --color-accent: #3ee0a8;
+  --color-warn: #e8b86d;
+  --color-danger: #f07178;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-ink);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  dialog {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background: rgba(4, 6, 10, 0.72);
+  }
+
+  dialog:not(.modal-popup) {
+    margin: auto;
+  }
+
+  dialog.modal-popup {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+  }
+}
+
+html[data-theme='light'] {
+  color-scheme: light;
+  --color-ink: #f3f5f8;
+  --color-panel: #ffffff;
+  --color-card: #ffffff;
+  --color-line: #d5dbe3;
+  --color-muted: #5c677a;
+  --color-text: #12151c;
+  --color-accent: #0f9f72;
+  --color-warn: #9a6b12;
+  --color-danger: #c2414b;
+}
+
+html[data-surface="popup"],
+html[data-surface="popup"] body,
+html[data-surface="popup"] #root {
+  width: 380px;
+  height: 600px;
+  overflow: hidden;
+}
+
+html[data-surface="dashboard"],
+html[data-surface="dashboard"] body,
+html[data-surface="dashboard"] #root {
+  min-height: 100%;
+}
+
+.surface-bg {
+  background:
+    radial-gradient(900px 280px at 0% -10%, rgba(62, 224, 168, 0.09), transparent 55%),
+    var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
