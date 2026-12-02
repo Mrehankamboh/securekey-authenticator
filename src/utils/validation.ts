@@ -53,7 +53,10 @@ export function validateAccountForm(
   const errors: AccountFieldErrors = {}
 
   if (!values.accountName.trim()) errors.accountName = 'Enter an account name.'
+  else if (values.accountName.trim().length > 200) errors.accountName = 'Use a name of 200 characters or less.'
   if (!values.issuer.trim()) errors.issuer = 'Enter the website or issuer.'
+  else if (values.issuer.trim().length > 200) errors.issuer = 'Use an issuer of 200 characters or less.'
+  if (values.username.trim().length > 200) errors.username = 'Use a username of 200 characters or less.'
 
   const secretProblem = validateSecret(normalizeSecret(values.secret), options.secretRequired)
   if (secretProblem) errors.secret = secretProblem
