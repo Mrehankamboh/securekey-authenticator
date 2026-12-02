@@ -1,9 +1,13 @@
 import { isFillRequest, isInspectResult, publicFillReason } from '@/services/assistant-messages'
+import { CLIPBOARD_CLEAR_MESSAGE, isClipboardDelay } from '@/services/clipboard.client'
+import { fillableHostname, INSECURE_PAGE, pageHostname } from '@/services/page-url'
 import { hostMatches } from '@/services/site-match'
 
 const SCRIPT_ID = 'securekey-page-assistant'
 const SCRIPT_FILE = 'content/login-assistant.js'
 const OPTIONAL_ORIGINS = ['https://*/*', 'http://*/*']
+const OFFSCREEN_PAGE = 'offscreen.html'
+const TOP_FRAME = { frameId: 0 }
 
 chrome.runtime.onInstalled.addListener(() => {
   void syncContentScript()
@@ -41,19 +45,29 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     void syncContentScript().then(() => sendResponse({ ok: true }))
     return true
   }
+  if (message.type === CLIPBOARD_CLEAR_MESSAGE) {
+    void queueClipboardClear(message.seconds).then(sendResponse)
+    return true
+  }
+  if (message.type === 'SECUREKEY_OFFSCREEN_DONE') {
+    // 0 means this worker restarted while the page waited and nothing newer was queued.
+    if (message.id === clearGeneration || clearGeneration === 0) void chrome.offscreen.closeDocument().catch(() => undefined)
+    return false
+  }
   return false
 })
 
 async function inspectActiveTab() {
   const tab = await activeTab()
   if (!tab?.id || !tab.url) return blocked('Open the verification page, then try again.')
-  const hostname = httpHostname(tab.url)
+  const hostname = pageHostname(tab.url)
   if (!hostname) return blocked('This page cannot be inspected.')
+  if (!fillableHostname(tab.url)) return blocked(INSECURE_PAGE, hostname)
 
   const ready = await ensureAssistant(tab.id)
   if (!ready) return blocked('This page cannot be inspected.', hostname)
   try {
-    const result: unknown = await chrome.tabs.sendMessage(tab.id, { type: 'SECUREKEY_INSPECT' })
+    const result: unknown = await chrome.tabs.sendMessage(tab.id, { type: 'SECUREKEY_INSPECT' }, TOP_FRAME)
     if (!isInspectResult(result)) return blocked('The verification form could not be read.', hostname)
     return { state: 'ready' as const, hostname, tabId: tab.id, ...result }
   } catch {
@@ -69,12 +83,19 @@ async function fillApprovedCode(request: { tabId: number; code: string; hosts: {
     return { ok: false, reason: 'Open the verification page first.' }
   }
   if (!tab.active || !tab.id || !tab.url) return { ok: false, reason: 'Open the verification page first.' }
-  const hostname = httpHostname(tab.url)
-  if (!hostname || !request.hosts.some((rule) => hostMatches(hostname, rule))) {
+  if (!pageHostname(tab.url)) return { ok: false, reason: 'This site does not match the account.' }
+  const hostname = fillableHostname(tab.url)
+  if (!hostname) return { ok: false, reason: INSECURE_PAGE }
+  if (!request.hosts.some((rule) => hostMatches(hostname, rule))) {
     return { ok: false, reason: 'This site does not match the account.' }
   }
   try {
-    const result: unknown = await chrome.tabs.sendMessage(tab.id, { type: 'SECUREKEY_FILL', code: request.code })
+    // The page checks its own address again, so a navigation after this check gets no code.
+    const result: unknown = await chrome.tabs.sendMessage(
+      tab.id,
+      { type: 'SECUREKEY_FILL', code: request.code, host: hostname },
+      TOP_FRAME,
+    )
     if (isRecord(result) && result.ok === true) return { ok: true }
     return { ok: false, reason: publicFillReason(isRecord(result) ? result.reason : undefined) }
   } catch {
@@ -84,7 +105,7 @@ async function fillApprovedCode(request: { tabId: number; code: string; hosts: {
 
 async function ensureAssistant(tabId: number): Promise<boolean> {
   try {
-    const result: unknown = await chrome.tabs.sendMessage(tabId, { type: 'SECUREKEY_INSPECT' })
+    const result: unknown = await chrome.tabs.sendMessage(tabId, { type: 'SECUREKEY_INSPECT' }, TOP_FRAME)
     if (isInspectResult(result)) return true
   } catch {
     // The assistant is injected below for this user-opened tab.
@@ -134,14 +155,39 @@ async function refreshAssistant() {
 
 void syncContentScript()
 
-function httpHostname(url: string): string | null {
+let clearGeneration = 0
+let creatingOffscreen: Promise<void> | null = null
+
+async function queueClipboardClear(seconds: unknown): Promise<{ ok: boolean }> {
+  if (!isClipboardDelay(seconds)) return { ok: false }
   try {
-    const parsed = new URL(url)
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
-    return parsed.hostname.toLowerCase()
+    if (!(await chrome.permissions.contains({ permissions: ['clipboardWrite'] }))) return { ok: false }
+    clearGeneration += 1
+    const id = clearGeneration
+    await ensureOffscreen()
+    const reply: unknown = await chrome.runtime.sendMessage({ type: 'SECUREKEY_OFFSCREEN_CLEAR', seconds, id })
+    return { ok: isRecord(reply) && reply.ok === true }
   } catch {
-    return null
+    return { ok: false }
   }
+}
+
+async function ensureOffscreen(): Promise<void> {
+  const contexts = await chrome.runtime.getContexts({
+    contextTypes: ['OFFSCREEN_DOCUMENT' as chrome.runtime.ContextType],
+    documentUrls: [chrome.runtime.getURL(OFFSCREEN_PAGE)],
+  })
+  if (contexts.length > 0) return
+  creatingOffscreen ??= chrome.offscreen
+    .createDocument({
+      url: OFFSCREEN_PAGE,
+      reasons: ['CLIPBOARD' as chrome.offscreen.Reason],
+      justification: 'Clear a copied verification code after the delay chosen in Settings.',
+    })
+    .finally(() => {
+      creatingOffscreen = null
+    })
+  await creatingOffscreen
 }
 
 function blocked(detail: string, hostname = '') {

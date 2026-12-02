@@ -1,100 +1,38 @@
-import { useState } from 'react'
-import { normalizeHostname } from '@/services/site-match'
-
-const KNOWN_HOSTS: Record<string, string> = {
-  github: 'github.com',
-  google: 'google.com',
-  microsoft: 'microsoft.com',
-  outlook: 'outlook.com',
-  azure: 'azure.microsoft.com',
-  discord: 'discord.com',
-  amazon: 'amazon.com',
-  aws: 'aws.amazon.com',
-  facebook: 'facebook.com',
-  instagram: 'instagram.com',
-  twitter: 'x.com',
-  apple: 'apple.com',
-  icloud: 'icloud.com',
-  dropbox: 'dropbox.com',
-  slack: 'slack.com',
-  netflix: 'netflix.com',
-  spotify: 'spotify.com',
-  reddit: 'reddit.com',
-  linkedin: 'linkedin.com',
-  paypal: 'paypal.com',
-  steam: 'steampowered.com',
-  twitch: 'twitch.tv',
-  gitlab: 'gitlab.com',
-  cloudflare: 'cloudflare.com',
-  vercel: 'vercel.com',
-  npm: 'npmjs.com',
-  adobe: 'adobe.com',
-  zoom: 'zoom.us',
-  shopify: 'shopify.com',
-  stripe: 'stripe.com',
-  notion: 'notion.so',
-  openai: 'openai.com',
-  proton: 'proton.me',
-  protonmail: 'proton.me',
-}
-
+/**
+ * Logos are drawn locally. SecureKey never loads an icon from the network,
+ * because a remote request would tell that server which sites the user has 2FA on.
+ */
 export function IssuerBadge({ issuer, domains, size = 'md' }: { issuer: string; domains?: string[]; size?: 'sm' | 'md' }) {
   const box = size === 'sm' ? 'size-9 rounded-xl' : 'size-10 rounded-2xl'
-  const host = logoHost(issuer, domains)
-  const [failedHost, setFailedHost] = useState<string | null>(null)
-  const showLogo = host !== null && failedHost !== host
   return (
-    <span className={`grid ${box} shrink-0 place-items-center overflow-hidden ${showLogo ? 'bg-white' : ''}`} aria-hidden="true">
-      {showLogo ? (
-        <img
-          src={faviconUrl(host)}
-          alt=""
-          className="size-full object-cover"
-          referrerPolicy="no-referrer"
-          onLoad={(event) => {
-            if (event.currentTarget.naturalWidth > 0 && event.currentTarget.naturalWidth <= 16) setFailedHost(host)
-          }}
-          onError={() => setFailedHost(host)}
-        />
-      ) : (
-        <IssuerMark issuer={issuer} />
-      )}
+    <span className={`grid ${box} shrink-0 place-items-center overflow-hidden`} aria-hidden="true">
+      <IssuerMark issuer={issuer} domains={domains} />
     </span>
   )
 }
 
-function logoHost(issuer: string, domains?: string[]): string | null {
-  for (const domain of domains ?? []) {
-    const host = normalizeHostname(domain)
-    if (host) return host
-  }
-  const direct = normalizeHostname(issuer)
-  if (direct) return direct
-  const key = issuer.trim().toLowerCase()
-  if (!key) return null
-  if (KNOWN_HOSTS[key]) return KNOWN_HOSTS[key]
-  const names = Object.entries(KNOWN_HOSTS).sort((left, right) => right[0].length - left[0].length)
-  for (const [name, host] of names) {
-    if (name.length < 4) continue
-    if (key.includes(name)) return host
-  }
-  if (/^[a-z0-9]{2,40}$/.test(key)) return `${key}.com`
-  return null
-}
+const LETTER_COLORS = ['#2563eb', '#7c3aed', '#db2777', '#ea580c', '#0d9488', '#4f46e5', '#0891b2', '#65a30d']
 
-function faviconUrl(host: string): string {
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`
-}
-
-function IssuerMark({ issuer }: { issuer: string }) {
-  const key = issuer.trim().toLowerCase()
+function IssuerMark({ issuer, domains }: { issuer: string; domains?: string[] }) {
+  const key = `${issuer} ${(domains ?? []).join(' ')}`.trim().toLowerCase()
   if (key.includes('github')) return <GitHubMark />
   if (key.includes('google')) return <GoogleMark />
   if (key.includes('microsoft') || key.includes('outlook') || key.includes('azure')) return <MicrosoftMark />
   if (key.includes('discord')) return <DiscordMark />
-  if (key.includes('amazon') || key === 'aws') return <AmazonMark />
-  const letter = issuer.trim().charAt(0).toUpperCase() || '?'
-  return <span className="grid size-full place-items-center bg-[#2563eb] text-sm font-bold text-white">{letter}</span>
+  if (key.includes('amazon') || /(^|[^a-z])aws([^a-z]|$)/.test(key)) return <AmazonMark />
+  const name = issuer.trim()
+  const letter = name.charAt(0).toUpperCase() || '?'
+  return (
+    <span className="grid size-full place-items-center text-sm font-bold text-white" style={{ backgroundColor: letterColor(name) }}>
+      {letter}
+    </span>
+  )
+}
+
+function letterColor(name: string): string {
+  let hash = 0
+  for (const char of name.toLowerCase()) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
+  return LETTER_COLORS[hash % LETTER_COLORS.length] ?? '#2563eb'
 }
 
 function GitHubMark() {

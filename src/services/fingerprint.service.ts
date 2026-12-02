@@ -37,6 +37,11 @@ export const fingerprintService = {
     return { supported, enabled }
   },
 
+  /** True when a fingerprint record is saved. Does not ask the device. */
+  async isEnabled(): Promise<boolean> {
+    return (await readRecord()) !== null
+  },
+
   async canUnlock(): Promise<boolean> {
     const status = await fingerprintService.status()
     return status.supported && status.enabled

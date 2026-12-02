@@ -28,6 +28,7 @@ export default defineConfig({
       input: {
         popup: resolve(root, 'popup.html'),
         dashboard: resolve(root, 'dashboard.html'),
+        offscreen: resolve(root, 'offscreen.html'),
         'service-worker': resolve(root, 'src/background/service-worker.ts'),
         'login-assistant': resolve(root, 'src/content/login-assistant.ts'),
       },

@@ -36,6 +36,8 @@ SecureKey does not include cloud sync. A forgotten master password cannot be rec
 - Storage: save the encrypted vault, settings, and the unlock session.
 - Active tab: read the address of the tab the user is viewing when the popup opens.
 - Scripting: inject the login assistant into that tab after the user opens SecureKey.
+- Offscreen: a hidden page clears a copied code after the delay chosen in Settings, because the popup closes when the user clicks the page.
+- Optional clipboard write: requested only when the user turns on clipboard clearing. It is used to empty the clipboard, never to read it.
 - Optional host access for http and https pages: watch for verification fields only after the user allows it. The extension works without this permission.
 
 The camera is not a manifest permission. Chrome asks for it only when the user starts a QR scan.
