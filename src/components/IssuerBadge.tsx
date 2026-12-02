@@ -1,10 +1,89 @@
-export function IssuerBadge({ issuer, size = 'md' }: { issuer: string; size?: 'sm' | 'md' }) {
+import { useState } from 'react'
+import { normalizeHostname } from '@/services/site-match'
+
+const KNOWN_HOSTS: Record<string, string> = {
+  github: 'github.com',
+  google: 'google.com',
+  microsoft: 'microsoft.com',
+  outlook: 'outlook.com',
+  azure: 'azure.microsoft.com',
+  discord: 'discord.com',
+  amazon: 'amazon.com',
+  aws: 'aws.amazon.com',
+  facebook: 'facebook.com',
+  instagram: 'instagram.com',
+  twitter: 'x.com',
+  apple: 'apple.com',
+  icloud: 'icloud.com',
+  dropbox: 'dropbox.com',
+  slack: 'slack.com',
+  netflix: 'netflix.com',
+  spotify: 'spotify.com',
+  reddit: 'reddit.com',
+  linkedin: 'linkedin.com',
+  paypal: 'paypal.com',
+  steam: 'steampowered.com',
+  twitch: 'twitch.tv',
+  gitlab: 'gitlab.com',
+  cloudflare: 'cloudflare.com',
+  vercel: 'vercel.com',
+  npm: 'npmjs.com',
+  adobe: 'adobe.com',
+  zoom: 'zoom.us',
+  shopify: 'shopify.com',
+  stripe: 'stripe.com',
+  notion: 'notion.so',
+  openai: 'openai.com',
+  proton: 'proton.me',
+  protonmail: 'proton.me',
+}
+
+export function IssuerBadge({ issuer, domains, size = 'md' }: { issuer: string; domains?: string[]; size?: 'sm' | 'md' }) {
   const box = size === 'sm' ? 'size-9 rounded-xl' : 'size-10 rounded-2xl'
+  const host = logoHost(issuer, domains)
+  const [failedHost, setFailedHost] = useState<string | null>(null)
+  const showLogo = host !== null && failedHost !== host
   return (
-    <span className={`grid ${box} shrink-0 place-items-center overflow-hidden`} aria-hidden="true">
-      <IssuerMark issuer={issuer} />
+    <span className={`grid ${box} shrink-0 place-items-center overflow-hidden ${showLogo ? 'bg-white' : ''}`} aria-hidden="true">
+      {showLogo ? (
+        <img
+          src={faviconUrl(host)}
+          alt=""
+          className="size-full object-cover"
+          referrerPolicy="no-referrer"
+          onLoad={(event) => {
+            if (event.currentTarget.naturalWidth > 0 && event.currentTarget.naturalWidth <= 16) setFailedHost(host)
+          }}
+          onError={() => setFailedHost(host)}
+        />
+      ) : (
+        <IssuerMark issuer={issuer} />
+      )}
     </span>
   )
+}
+
+function logoHost(issuer: string, domains?: string[]): string | null {
+  for (const domain of domains ?? []) {
+    const host = normalizeHostname(domain)
+    if (host) return host
+  }
+  const direct = normalizeHostname(issuer)
+  if (direct) return direct
+  const key = issuer.trim().toLowerCase()
+  if (!key) return null
+  if (KNOWN_HOSTS[key]) return KNOWN_HOSTS[key]
+  const names = Object.entries(KNOWN_HOSTS).sort((left, right) => right[0].length - left[0].length)
+  for (const [name, host] of names) {
+    if (name.length < 4) continue
+    if (key.includes(name)) return host
+  }
+  if (/^[a-z0-9]{2,40}$/.test(key)) return `${key}.com`
+  return null
+}
+
+function faviconUrl(host: string): string {
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`
 }
 
 function IssuerMark({ issuer }: { issuer: string }) {

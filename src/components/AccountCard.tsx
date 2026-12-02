@@ -42,7 +42,7 @@ function AccountCardView({
           />
         ) : null}
         <button type="button" onClick={() => onOpen(account.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-          <IssuerBadge issuer={account.issuer} size="sm" />
+          <IssuerBadge issuer={account.issuer} domains={account.domains} size="sm" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{account.issuer}</span>
             <span className="block truncate text-[11px] text-muted">{accountLabel(account)}</span>
@@ -79,7 +79,7 @@ function AccountCardView({
             onChange={() => onSelect(account.id)}
           />
         ) : null}
-        <IssuerBadge issuer={account.issuer} />
+        <IssuerBadge issuer={account.issuer} domains={account.domains} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{account.issuer}</span>
           <span className="block truncate text-[11px] text-muted">{accountLabel(account)}</span>

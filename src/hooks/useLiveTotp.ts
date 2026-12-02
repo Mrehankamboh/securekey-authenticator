@@ -1,10 +1,11 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { TotpError, totpService } from '@/services/totp.service'
 import type { TotpInput } from '@/services/totp.service'
-import { getUnixSeconds, subscribeTotpClock } from '@/hooks/totpClock'
+import { getTotpRefreshGeneration, getUnixSeconds, subscribeTotpClock, subscribeTotpRefresh } from '@/hooks/totpClock'
 
 export function useLiveTotp(input: Pick<TotpInput, 'secret' | 'algorithm' | 'digits' | 'period'>) {
   const seconds = useSyncExternalStore(subscribeTotpClock, getUnixSeconds, getUnixSeconds)
+  const refreshGeneration = useSyncExternalStore(subscribeTotpRefresh, getTotpRefreshGeneration, getTotpRefreshGeneration)
 
   return useMemo(() => {
     try {
@@ -22,5 +23,5 @@ export function useLiveTotp(input: Pick<TotpInput, 'secret' | 'algorithm' | 'dig
       const message = error instanceof TotpError ? error.message : 'Code unavailable.'
       return { code: '', error: message }
     }
-  }, [seconds, input.secret, input.algorithm, input.digits, input.period])
+  }, [seconds, refreshGeneration, input.secret, input.algorithm, input.digits, input.period])
 }

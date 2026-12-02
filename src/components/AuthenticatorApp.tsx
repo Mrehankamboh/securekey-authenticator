@@ -21,6 +21,7 @@ import type { AppSettings } from '@/services/settings.service'
 import { SESSION_STORAGE_KEY } from '@/services/session.service'
 import { normalizeHostname } from '@/services/site-match'
 import { VAULT_STORAGE_KEY } from '@/services/storage.service'
+import { refreshTotpClock } from '@/hooks/totpClock'
 import { VaultError, vaultService } from '@/services/vault.service'
 import type { VaultStatus } from '@/services/vault.service'
 import type { AccountRecord } from '@/types/account'
@@ -193,6 +194,20 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
 
   const selected = screen.name === 'details' ? accounts.find((account) => account.id === screen.accountId) : undefined
   const editing = modal?.mode === 'edit' ? accounts.find((account) => account.id === modal.accountId) : undefined
+
+  async function refreshVault() {
+    refreshTotpClock()
+    const stamp = await readBackupStamp()
+    setBackupLabel(stamp ? formatAgo(stamp) : 'Never')
+    const rows = await vaultService.loadUnlocked()
+    if (!rows) {
+      lockNow()
+      return
+    }
+    setAccounts(rows)
+    setLoadError('')
+    await vaultService.touch()
+  }
 
   function lockNow() {
     setAccounts([])
@@ -482,7 +497,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           onView={setView}
           unlocked={unlocked}
           onLock={unlocked ? () => void lockExtension() : undefined}
-          onRefresh={unlocked ? () => { void vaultService.loadUnlocked().then((rows) => { if (!rows) lockNow(); else setAccounts(rows) }) } : undefined}
+          onRefresh={unlocked ? refreshVault : undefined}
           accounts={accounts}
           visible={visible}
           query={query}
