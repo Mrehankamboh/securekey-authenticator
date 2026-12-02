@@ -30,8 +30,8 @@ function install() {
   })
   observer.observe(document.documentElement, { childList: true, subtree: true })
 
-  chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
-    if (!isRecord(message)) return false
+  chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+    if (sender.id !== chrome.runtime.id || !isRecord(message)) return false
     if (message.type === 'SECUREKEY_INSPECT') {
       sendResponse(safeInspect())
       return true
@@ -76,6 +76,7 @@ function safeInspect() {
  * Kept inline so this classic script does not import a shared chunk.
  */
 function pageMatches(host: string): boolean {
+  if (host.length === 0 || host.length > 253 || host !== host.toLowerCase()) return false
   const here = location.hostname.toLowerCase()
   if (here !== host) return false
   if (location.protocol === 'https:') return true
