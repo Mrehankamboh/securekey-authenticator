@@ -5,6 +5,8 @@ import {
   Lock,
   Plus,
   QrCode,
+  Bell,
+  Check,
   ChevronDown,
   RefreshCw,
   Settings,
@@ -15,7 +17,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AccountCard } from '@/components/AccountCard'
 import { BrandMark } from '@/components/BrandMark'
 import { EmptyState } from '@/components/EmptyState'
@@ -31,7 +33,7 @@ interface DashboardHomeProps {
   onView: (view: DashboardView) => void
   unlocked: boolean
   onLock?: () => void
-  onRefresh?: () => void
+  onRefresh?: () => Promise<void> | void
   accounts: AccountRecord[]
   visible: AccountRecord[]
   query: string
@@ -62,10 +64,11 @@ interface DashboardHomeProps {
 }
 
 export function DashboardFrame(props: DashboardHomeProps) {
+  const [notesOpen, setNotesOpen] = useState(false)
   return (
     <div className="dash-stage">
       <div className="dash-window">
-        <header className="flex items-center justify-between gap-3 border-b border-white/5 px-4 py-3 sm:px-5">
+        <header className="relative flex items-center justify-between gap-3 border-b border-white/5 px-4 py-3 sm:px-5">
           <div className="flex items-center gap-3">
             <span className="flex gap-1.5" aria-hidden="true">
               <span className="size-2.5 rounded-full bg-[#ff5f57]" />
@@ -80,21 +83,33 @@ export function DashboardFrame(props: DashboardHomeProps) {
           </div>
           <div className="flex items-center gap-2">
             {props.unlocked && props.onLock ? <UnlockedMenu onLock={props.onLock} /> : null}
-            {props.onRefresh ? (
-              <button
-                type="button"
-                aria-label="Refresh accounts"
-                onClick={props.onRefresh}
-                className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text"
-              >
-                <RefreshCw size={14} aria-hidden="true" />
-              </button>
+            {props.unlocked && props.onRefresh ? <RefreshButton onRefresh={props.onRefresh} /> : null}
+            {props.unlocked ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  aria-expanded={notesOpen}
+                  onClick={() => setNotesOpen((open) => !open)}
+                  className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text"
+                >
+                  <Bell size={14} aria-hidden="true" />
+                </button>
+                <span className="grid size-8 place-items-center rounded-full bg-[linear-gradient(135deg,#7c5cff,#3b82f6)] text-xs font-semibold text-white" title="Rehan">
+                  R
+                </span>
+              </>
             ) : null}
           </div>
+          {props.unlocked && notesOpen ? (
+            <div className="absolute top-14 right-4 z-30 w-60 rounded-2xl border border-line bg-[#121a2e] px-3 py-2.5 text-xs text-muted shadow-xl" role="status">
+              No notifications. Codes keep updating while this window is open.
+            </div>
+          ) : null}
         </header>
-        <div className="grid min-h-[640px] md:grid-cols-[220px_1fr]">
+        <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] overflow-hidden md:grid-cols-[220px_1fr] md:grid-rows-1">
           <Sidebar view={props.view} onView={props.onView} onAdd={props.onAdd} onScan={props.onScan} />
-          <main className="min-w-0 px-4 py-4 sm:px-6">
+          <main className="scroll-pane min-h-0 min-w-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
             {props.view === 'home' ? (props.detail ?? <HomeBody {...props} />) : props.children}
           </main>
         </div>
@@ -254,7 +269,7 @@ function Sidebar({
   onScan: () => void
 }) {
   return (
-    <aside className="flex h-full flex-col border-b border-white/5 px-3 py-4 md:border-r md:border-b-0">
+    <aside className="flex h-full flex-col overflow-hidden border-b border-white/5 px-3 py-4 md:border-r md:border-b-0">
       <nav className="space-y-1" aria-label="Dashboard">
         <NavButton active={view === 'home'} icon={<LayoutDashboard size={16} />} label="Dashboard" onClick={() => onView('home')} />
         <NavButton icon={<UserRound size={16} />} label="Add Account" onClick={onAdd} />
@@ -303,6 +318,30 @@ function Stat({ icon, label, value, tint }: { icon: ReactNode; label: string; va
         <span className="block text-lg font-semibold tracking-tight">{value}</span>
       </span>
     </div>
+  )
+}
+
+function RefreshButton({ onRefresh }: { onRefresh: () => Promise<void> | void }) {
+  const [phase, setPhase] = useState<'idle' | 'spin' | 'done'>('idle')
+  return (
+    <button
+      type="button"
+      aria-label={phase === 'done' ? 'Codes refreshed' : 'Refresh codes'}
+      disabled={phase === 'spin'}
+      onClick={() => {
+        setPhase('spin')
+        void Promise.resolve(onRefresh()).then(
+          () => {
+            setPhase('done')
+            window.setTimeout(() => setPhase('idle'), 1200)
+          },
+          () => setPhase('idle'),
+        )
+      }}
+      className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text disabled:opacity-70"
+    >
+      {phase === 'done' ? <Check size={14} className="text-[#34d399]" aria-hidden="true" /> : <RefreshCw size={14} className={phase === 'spin' ? 'animate-spin' : undefined} aria-hidden="true" />}
+    </button>
   )
 }
 

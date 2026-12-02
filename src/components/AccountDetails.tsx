@@ -31,7 +31,7 @@ export function AccountDetails({ account, onBack, onEdit, onRemove, grouped }: A
 
       <div className="glass rounded-3xl p-4">
         <div className="flex items-start gap-3">
-          <IssuerBadge issuer={account.issuer} />
+          <IssuerBadge issuer={account.issuer} domains={account.domains} />
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
