@@ -46,6 +46,7 @@ const FILL_REASONS = new Set([
   'Open the verification page first.',
   'This site does not match the account.',
   'The code could not be filled.',
+  'SecureKey fills codes only on secure (https) pages.',
 ])
 
 const PAGE_DETAILS = new Set([
@@ -54,6 +55,7 @@ const PAGE_DETAILS = new Set([
   'This page cannot be inspected.',
   'The verification form could not be read.',
   'The login assistant runs in the Chrome extension popup.',
+  'SecureKey fills codes only on secure (https) pages.',
 ])
 
 export function publicFillReason(value: unknown): string {
