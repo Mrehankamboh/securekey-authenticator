@@ -1,0 +1,1 @@
+import{c as e,d as t,t as n,u as r}from"./globals-CLJBIxys.js";var i=t(),a=r(),o=e();function s(){return(0,o.jsx)(n,{surface:`dashboard`})}var c=document.getElementById(`root`);if(!c)throw Error(`Dashboard root is missing.`);(0,a.createRoot)(c).render((0,o.jsx)(i.StrictMode,{children:(0,o.jsx)(s,{})}));

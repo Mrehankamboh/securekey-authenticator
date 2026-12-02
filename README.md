@@ -64,11 +64,14 @@ Load the unpacked extension from the `dist` folder. Do not load the project root
 
 ## Install in Chrome
 
-1. Run `npm run build`.
-2. Open `chrome://extensions`.
-3. Turn on Developer mode.
-4. Choose **Load unpacked** and select `d:\office-work\securekey-authenticator\dist`.
-5. Pin SecureKey, then open it and create a master password.
+The built extension is in the `dist` folder on this repository. Download or clone the repository, then:
+
+1. Open `chrome://extensions`.
+2. Turn on Developer mode.
+3. Choose **Load unpacked** and select the `dist` folder. Do not select the project root.
+4. Pin SecureKey, then open it and create your own master password.
+
+Each computer keeps its own accounts. This folder does not contain anyone's vault. A developer can rebuild it with `npm install` and `npm run build`.
 
 After a later build, use the reload icon on the SecureKey card. Do not remove the extension if you want to keep the encrypted vault.
 
