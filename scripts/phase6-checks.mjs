@@ -60,7 +60,7 @@ try {
   check('manifest is version 1', manifest.manifest_version === 3 && manifest.version === '1.0.0')
   check(
     'permissions stay minimal',
-    JSON.stringify(manifest.permissions) === JSON.stringify(['storage', 'activeTab', 'scripting']) &&
+    JSON.stringify(manifest.permissions) === JSON.stringify(['storage', 'activeTab', 'scripting', 'offscreen']) &&
       !manifest.host_permissions &&
       JSON.stringify(manifest.optional_host_permissions) === JSON.stringify(['https://*/*', 'http://*/*']),
   )

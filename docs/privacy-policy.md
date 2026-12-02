@@ -13,14 +13,16 @@ SecureKey Authenticator creates time-based verification codes on the device wher
 - Account names, issuers, groups, and authenticator secrets are stored in Chrome local storage as one AES-256-GCM ciphertext.
 - The master password is not stored. A derived key is kept in Chrome session storage only while the extension is unlocked. Session storage is cleared when the browser closes. If fingerprint unlock is turned on, that same key is encrypted again for this device's fingerprint or Windows Hello and kept on the device. The fingerprint itself is not stored.
 - Settings such as theme, auto-lock duration, code style, and clipboard clearing are stored locally and do not contain secrets.
+- Downloading a backup asks for the master password again.
 - An encrypted backup is created only when the user downloads one. It stays in the place the user saves it. The backup uses its own password.
 
 ## Data that can leave the device
 
 - The extension has no account server and does not sync data.
-- When the user clicks Fill on a verification page, only the current 6–8 digit code is written into the form. The secret and the encryption key are not sent to the page.
+- When the user clicks Fill on a secure (https) verification page, only the current 6–8 digit code is written into the form. The secret and the encryption key are not sent to the page. Plain http sites are not filled.
 - Optional site access, if the user allows it, lets the extension notice verification fields on http and https pages. That permission is off until the user turns it on.
-- The camera is used only when the user starts a QR scan. Images are processed on the device by Chrome.
+- The camera is used only when the user starts a QR scan. Images are decoded on the device by the extension.
+- Account logos are drawn inside the extension. SecureKey does not request icons, or any other data, from a server.
 
 ## What is not collected
 

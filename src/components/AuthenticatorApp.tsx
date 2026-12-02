@@ -107,7 +107,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
         return
       }
       if (area !== 'local' || !(VAULT_STORAGE_KEY in changes)) return
-      void vaultService.loadUnlocked().then((rows) => {
+      void vaultService.loadUnlocked(false).then((rows) => {
         if (!rows) return
         setAccounts(rows)
       })

@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { rememberBackup } from '@/services/backup-stamp'
 import { BackupError, backupService } from '@/services/backup.service'
+import { allowClipboardClearing } from '@/services/clipboard.client'
 import { FingerprintError, fingerprintService } from '@/services/fingerprint.service'
 import { VaultWriteError } from '@/services/storage.service'
-import { VaultError } from '@/services/vault.service'
+import { VaultError, vaultService } from '@/services/vault.service'
 import { mergeAccounts } from '@/services/account-organize'
 import { saveSettings } from '@/services/settings.service'
 import type { AppSettings, AutoLockMinutes, ClipboardSeconds, CodeStyle, ThemeChoice } from '@/services/settings.service'
@@ -20,6 +21,7 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ settings, accounts, onSettings, onRestore, section = 'full' }: SettingsPanelProps) {
+  const [masterForBackup, setMasterForBackup] = useState('')
   const [backupPassword, setBackupPassword] = useState('')
   const [backupConfirm, setBackupConfirm] = useState('')
   const [restorePassword, setRestorePassword] = useState('')
@@ -27,6 +29,31 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [clipboardBlocked, setClipboardBlocked] = useState(false)
+  const [fingerprintVersion, setFingerprintVersion] = useState(0)
+
+  useEffect(() => {
+    const permissions = globalThis.chrome?.permissions
+    if (settings.clipboardSeconds === 0 || !permissions?.contains) return
+    let active = true
+    void permissions.contains({ permissions: ['clipboardWrite'] }).then((granted) => {
+      if (active) setClipboardBlocked(!granted)
+    })
+    return () => {
+      active = false
+    }
+  }, [settings.clipboardSeconds])
+
+  async function chooseClipboard(seconds: ClipboardSeconds) {
+    // Ask first, while Chrome still sees the user's change as a gesture.
+    const granted = seconds === 0 ? true : await allowClipboardClearing()
+    setClipboardBlocked(!granted)
+    await update({ clipboardSeconds: seconds })
+  }
+
+  async function allowClipboard() {
+    if (await allowClipboardClearing()) setClipboardBlocked(false)
+  }
 
   async function update(patch: Partial<AppSettings>) {
     const next = { ...settings, ...patch }
@@ -45,11 +72,16 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
       setError('Backup passwords do not match.')
       return
     }
+    if (!masterForBackup) {
+      setError('Enter your master password to download a backup.')
+      return
+    }
     setBusy(true)
     try {
-      const file = await backupService.createBackup(accounts, backupPassword)
+      const file = await backupService.createVerifiedBackup(masterForBackup, backupPassword)
       downloadBackup(file)
       await rememberBackup(file.createdAt)
+      setMasterForBackup('')
       setBackupPassword('')
       setBackupConfirm('')
       setMessage('Encrypted backup downloaded. It does not include a readable secret.')
@@ -88,8 +120,9 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
       <section className="glass rounded-3xl p-4">
         <h2 className="text-sm font-semibold tracking-tight">Encrypted backup</h2>
         <form className="mt-3 space-y-2" onSubmit={(event) => void exportBackup(event)} autoComplete="off">
-          <input className={fieldClass} type="password" value={backupPassword} placeholder="Backup password" autoComplete="new-password" onChange={(event) => setBackupPassword(event.target.value)} />
-          <input className={fieldClass} type="password" value={backupConfirm} placeholder="Confirm backup password" autoComplete="new-password" onChange={(event) => setBackupConfirm(event.target.value)} />
+          <input className={fieldClass} type="password" value={masterForBackup} placeholder="Master password" aria-label="Master password" autoComplete="current-password" onChange={(event) => setMasterForBackup(event.target.value)} />
+          <input className={fieldClass} type="password" value={backupPassword} placeholder="Backup password" aria-label="Backup password" autoComplete="new-password" onChange={(event) => setBackupPassword(event.target.value)} />
+          <input className={fieldClass} type="password" value={backupConfirm} placeholder="Confirm backup password" aria-label="Confirm backup password" autoComplete="new-password" onChange={(event) => setBackupConfirm(event.target.value)} />
           <button type="submit" disabled={busy} className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">
             Download encrypted backup
           </button>
@@ -113,7 +146,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
               })
             }}
           />
-          <input className={fieldClass} type="password" value={restorePassword} placeholder="Backup password" autoComplete="current-password" onChange={(event) => setRestorePassword(event.target.value)} />
+          <input className={fieldClass} type="password" value={restorePassword} placeholder="Backup password" aria-label="Backup file password" autoComplete="current-password" onChange={(event) => setRestorePassword(event.target.value)} />
           <button type="submit" disabled={busy} className="rounded-xl border border-line px-3 py-2 text-sm font-medium disabled:opacity-60">
             Restore backup
           </button>
@@ -173,7 +206,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
           <select
             className="control mt-1.5 w-full py-2 text-sm"
             value={settings.clipboardSeconds}
-            onChange={(event) => void update({ clipboardSeconds: Number(event.target.value) as ClipboardSeconds })}
+            onChange={(event) => void chooseClipboard(Number(event.target.value) as ClipboardSeconds)}
           >
             <option value={0}>Never</option>
             <option value={15}>After 15 seconds</option>
@@ -181,7 +214,19 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
             <option value={60}>After 60 seconds</option>
           </select>
         </label>
-        <FingerprintSetting />
+        {settings.clipboardSeconds > 0 ? (
+          <p className="mt-1.5 text-[11px] leading-5 text-muted">Clearing empties the clipboard, even if you copied something else since.</p>
+        ) : null}
+        {clipboardBlocked && settings.clipboardSeconds > 0 ? (
+          <div role="alert" className="mt-1.5 text-xs leading-5 text-danger">
+            Chrome has not allowed SecureKey to clear the clipboard, so copied codes stay there.{' '}
+            <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void allowClipboard()}>
+              Allow
+            </button>
+          </div>
+        ) : null}
+        <FingerprintSetting key={fingerprintVersion} />
+        <ChangePasswordSetting onChanged={() => setFingerprintVersion((current) => current + 1)} />
         <p className="mt-3 text-xs leading-5 text-muted">
           Accounts stay encrypted on this device. Forgetting the master password cannot be recovered. A backup uses its own password and does not replace that master password.
         </p>
@@ -195,6 +240,71 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
         <p className="mt-2">Privacy: secrets stay in the encrypted vault. Backups are a separate encrypted file. The login assistant sends only an approved code to the open site.</p>
       </section>
     </div>
+  )
+}
+
+function ChangePasswordSetting({ onChanged }: { onChanged: () => void }) {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const strength = checkPassword(next)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setMessage('')
+    setError('')
+    if (!current) {
+      setError('Enter your current master password.')
+      return
+    }
+    if (!strength.ok) {
+      setError(strength.message ?? 'Choose a stronger master password.')
+      return
+    }
+    if (next !== confirm) {
+      setError('New passwords do not match.')
+      return
+    }
+    setBusy(true)
+    try {
+      const hadFingerprint = await fingerprintService.isEnabled()
+      await vaultService.changePassword(current, next)
+      setCurrent('')
+      setNext('')
+      setConfirm('')
+      onChanged()
+      setMessage(
+        hadFingerprint
+          ? 'Master password changed. Fingerprint unlock was turned off. Turn it on again if you use it.'
+          : 'Master password changed.',
+      )
+    } catch (reason) {
+      setError(knownError(reason, 'The master password could not be changed.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="mt-4 space-y-2 border-t border-line pt-3" onSubmit={(event) => void submit(event)} autoComplete="off">
+      <h3 className="text-xs font-semibold tracking-tight text-text">Change master password</h3>
+      <input className={fieldClass} type="password" value={current} placeholder="Current master password" aria-label="Current master password" autoComplete="current-password" onChange={(event) => setCurrent(event.target.value)} />
+      <input className={fieldClass} type="password" value={next} placeholder="New master password" aria-label="New master password" autoComplete="new-password" onChange={(event) => setNext(event.target.value)} />
+      {next ? (
+        <p className={strength.ok ? 'text-[11px] text-accent' : 'text-[11px] text-warn'} aria-live="polite">
+          Strength: {strength.label}
+        </p>
+      ) : null}
+      <input className={fieldClass} type="password" value={confirm} placeholder="Confirm new master password" aria-label="Confirm new master password" autoComplete="new-password" onChange={(event) => setConfirm(event.target.value)} />
+      <button type="submit" disabled={busy} className="rounded-xl border border-line px-3 py-2 text-sm font-medium disabled:opacity-60">
+        {busy ? 'Changing…' : 'Change master password'}
+      </button>
+      {message ? <p role="status" className="text-xs text-accent">{message}</p> : null}
+      {error ? <p role="alert" className="text-xs leading-5 text-danger">{error}</p> : null}
+    </form>
   )
 }
 

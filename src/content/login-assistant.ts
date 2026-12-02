@@ -2,7 +2,7 @@ import { detectOtp, fillOtp } from '@/content/otp-dom'
 
 const INSTALLED = '__securekeyLoginAssistant'
 
-if (!Reflect.get(globalThis, INSTALLED)) {
+if (window === window.top && !Reflect.get(globalThis, INSTALLED)) {
   Reflect.set(globalThis, INSTALLED, true)
   install()
 }
@@ -36,8 +36,17 @@ function install() {
       sendResponse(safeInspect())
       return true
     }
-    if (message.type !== 'SECUREKEY_FILL' || typeof message.code !== 'string' || !/^\d{6,8}$/.test(message.code)) {
+    if (
+      message.type !== 'SECUREKEY_FILL' ||
+      typeof message.code !== 'string' ||
+      !/^\d{6,8}$/.test(message.code) ||
+      typeof message.host !== 'string'
+    ) {
       return false
+    }
+    if (!pageMatches(message.host)) {
+      sendResponse({ ok: false, reason: 'This site does not match the account.' })
+      return true
     }
     try {
       sendResponse(fillOtp(document, message.code))
@@ -59,6 +68,18 @@ function safeInspect() {
   } catch {
     return { found: false, layout: 'none' as const, fieldCount: 0 }
   }
+}
+
+/**
+ * The service worker checked this tab's address before sending the code.
+ * Check again here: if the page moved to another site in between, it gets nothing.
+ * Kept inline so this classic script does not import a shared chunk.
+ */
+function pageMatches(host: string): boolean {
+  const here = location.hostname.toLowerCase()
+  if (here !== host) return false
+  if (location.protocol === 'https:') return true
+  return location.protocol === 'http:' && (here === 'localhost' || here === '127.0.0.1' || here === '[::1]')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

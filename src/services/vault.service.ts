@@ -105,12 +105,55 @@ export const vaultService = {
     await sessionService.clear()
   },
 
-  async loadUnlocked(): Promise<AccountRecord[] | null> {
+  /**
+   * Opens the vault with the master password itself, not the unlock session.
+   * Export uses this so a browser left unlocked cannot copy every secret.
+   */
+  async accountsForPassword(password: string): Promise<AccountRecord[]> {
+    const stored = await storageService.load()
+    if (!stored) throw new VaultError('Set a master password first.')
+    let plain: Uint8Array
+    try {
+      plain = await encryptionService.decrypt(stored, password)
+    } catch (error) {
+      if (error instanceof DecryptionError) throw new VaultError('Wrong master password.')
+      throw new VaultError('The encrypted vault could not be read.')
+    }
+    try {
+      return decodeAccounts(plain)
+    } finally {
+      wipe(plain)
+    }
+  },
+
+  /**
+   * Re-encrypts the vault under a new master password with a new salt.
+   * Fingerprint unlock is turned off because it holds the old key.
+   */
+  async changePassword(current: string, next: string): Promise<AccountRecord[]> {
+    const strength = checkPassword(next)
+    if (!strength.ok) throw new VaultError(strength.message ?? 'Choose a stronger master password.')
+    if (current === next) throw new VaultError('The new master password must be different.')
+    const accounts = await vaultService.accountsForPassword(current)
+    const vault = await encryptAccounts(accounts, next)
+    await storageService.save(vault)
+    await rememberKey(next, vault)
+    await fingerprintService.disable()
+    return accounts
+  },
+
+  /**
+   * Opens the vault with the unlock session. By default a key that no longer
+   * opens the vault ends the session. A page that only follows a vault change
+   * passes false: during a password change the new vault is saved a moment
+   * before the new key, and that gap must not lock the user out.
+   */
+  async loadUnlocked(clearOnFailure = true): Promise<AccountRecord[] | null> {
     const session = await sessionService.read()
     if (!session) return null
     const stored = await storageService.load()
     if (!stored) {
-      await sessionService.clear()
+      if (clearOnFailure) await sessionService.clear()
       return null
     }
     try {
@@ -121,7 +164,7 @@ export const vaultService = {
         wipe(plain)
       }
     } catch {
-      await sessionService.clear()
+      if (clearOnFailure) await sessionService.clear()
       return null
     }
   },

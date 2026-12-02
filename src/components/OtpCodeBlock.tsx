@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { PeriodBar } from '@/components/CountdownRing'
 import { OTPDisplay } from '@/components/OTPDisplay'
 import { useLiveTotp } from '@/hooks/useLiveTotp'
+import { scheduleClipboardClear } from '@/services/clipboard.client'
 import { clipboardClearDelay, shouldGroupCodes } from '@/services/settings.service'
 import type { AccountRecord } from '@/types/account'
 
@@ -63,16 +64,6 @@ export function OtpCodeBlock({
       </p>
     </div>
   )
-}
-
-let clearTimer = 0
-
-function scheduleClipboardClear(seconds: number) {
-  window.clearTimeout(clearTimer)
-  if (seconds <= 0) return
-  clearTimer = window.setTimeout(() => {
-    void writeClipboard(' ').catch(() => undefined)
-  }, seconds * 1000)
 }
 
 async function writeClipboard(value: string) {
