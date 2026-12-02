@@ -4,6 +4,7 @@ import { PBKDF2_ITERATIONS } from '@/services/crypto-params'
 import { DecryptionError, encryptionService } from '@/services/encryption.service'
 import { sessionService } from '@/services/session.service'
 import { storageService } from '@/services/storage.service'
+import { VaultError, vaultService } from '@/services/vault.service'
 import { checkPassword } from '@/utils/password'
 import type { AccountRecord } from '@/types/account'
 import { ENCRYPTION_VERSION } from '@/types/encryption'
@@ -73,6 +74,24 @@ export const backupService = {
     } finally {
       wipe(payload)
     }
+  },
+
+  /**
+   * Checks the master password again, then encrypts what the vault holds with the backup password.
+   * An open session alone is not enough to take every secret off the device.
+   */
+  async createVerifiedBackup(masterPassword: string, backupPassword: string, createdAt = Date.now()): Promise<BackupFile> {
+    const strength = checkPassword(backupPassword)
+    if (!strength.ok) throw new BackupError(strength.message ?? 'Choose a stronger backup password.')
+    if (!masterPassword) throw new BackupError('Enter your master password.')
+    let accounts: AccountRecord[]
+    try {
+      accounts = await vaultService.accountsForPassword(masterPassword)
+    } catch (error) {
+      if (error instanceof VaultError) throw new BackupError(error.message)
+      throw new BackupError('The backup could not be created.')
+    }
+    return backupService.createBackup(accounts, backupPassword, createdAt)
   },
 
   async openBackup(value: unknown, password: string): Promise<AccountRecord[]> {

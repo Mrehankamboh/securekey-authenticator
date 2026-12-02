@@ -34,6 +34,10 @@ check('icons exist', [16, 32, 48, 128].every((size) => existsSync(join(root, `ic
 check('content script has no import', !/\bimport\b/.test(content) && !/\bexport\b/.test(content))
 check('service worker stays free of the OTP library', !worker.includes('otplib') && !worker.includes('generateSync'))
 check('package has no source maps', files.every((file) => !file.endsWith('.map')))
+check('offscreen clipboard page exists', existsSync(join(root, 'offscreen.html')) && existsSync(join(root, 'assets/offscreen.js')))
+check('manifest has a content security policy', typeof manifest.content_security_policy?.extension_pages === 'string')
+check('package loads no remote logos', !text.includes('s2/favicons') && !text.includes('www.google.com'))
+check('content script rechecks its host', content.includes('location.hostname'))
 check('package does not contain the test secret', !text.includes('JBSWY3DPEHPK3PXP') && !text.includes('Horse-battery'))
 
 if (failed > 0) {
