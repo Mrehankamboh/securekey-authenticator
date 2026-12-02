@@ -9,9 +9,11 @@ import type { AccountRecord } from '@/types/account'
 interface LoginAssistantProps {
   surface: 'popup' | 'dashboard'
   accounts: AccountRecord[]
+  quiet?: boolean
+  enabled?: boolean
 }
 
-export function LoginAssistant({ surface, accounts }: LoginAssistantProps) {
+export function LoginAssistant({ surface, accounts, quiet = false, enabled = true }: LoginAssistantProps) {
   const [status, setStatus] = useState<AssistantStatus | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -55,6 +57,14 @@ export function LoginAssistant({ surface, accounts }: LoginAssistantProps) {
         </p>
       </section>
     )
+  }
+
+  if (!enabled) {
+    return quiet ? null : <p className="text-xs leading-5 text-muted">Login assistant is off. Turn Draft Ready back on from the dashboard.</p>
+  }
+
+  if (quiet && (!status || status.state === 'checking' || status.state === 'unsupported' || (status.state === 'ready' && !status.found))) {
+    return null
   }
 
   if (!status || status.state === 'checking') {

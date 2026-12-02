@@ -1,29 +1,75 @@
 import { memo } from 'react'
-import { ChevronDown, ChevronUp, Star } from 'lucide-react'
+import { ChevronDown, ChevronUp, Pencil, Star } from 'lucide-react'
 import type { AccountRecord } from '@/types/account'
 import { CountdownRing } from '@/components/CountdownRing'
 import { IssuerBadge } from '@/components/IssuerBadge'
 import { OtpCodeBlock } from '@/components/OtpCodeBlock'
-import { categoryName, isRecent } from '@/services/account-organize'
 
 interface AccountCardProps {
   account: AccountRecord
   onOpen: (accountId: string) => void
+  onEdit?: (accountId: string) => void
   onToggleFavorite?: (accountId: string) => void
   onMove?: (accountId: string, direction: -1 | 1) => void
   selected?: boolean
   onSelect?: (accountId: string) => void
   grouped?: boolean
+  layout?: 'popup' | 'dashboard'
+  editing?: boolean
 }
 
-function AccountCardView({ account, onOpen, onToggleFavorite, onMove, selected, onSelect, grouped }: AccountCardProps) {
+function AccountCardView({
+  account,
+  onOpen,
+  onEdit,
+  onToggleFavorite,
+  onMove,
+  selected,
+  onSelect,
+  grouped,
+  layout = 'popup',
+  editing = false,
+}: AccountCardProps) {
+  if (layout === 'dashboard') {
+    return (
+      <article className="flex items-center gap-3 rounded-2xl border border-line bg-[#10182a] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+        {onSelect ? (
+          <input
+            type="checkbox"
+            checked={selected === true}
+            aria-label={`Select ${account.issuer}`}
+            onChange={() => onSelect(account.id)}
+          />
+        ) : null}
+        <button type="button" onClick={() => onOpen(account.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+          <IssuerBadge issuer={account.issuer} size="sm" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold">{account.issuer}</span>
+            <span className="block truncate text-[11px] text-muted">{accountLabel(account)}</span>
+          </span>
+          <CountdownRing period={account.period} orb small />
+          <span className="shrink-0">
+            <OtpCodeBlock account={account} grouped={grouped} hero copy={false} compact />
+          </span>
+        </button>
+        {onToggleFavorite ? (
+          <button
+            type="button"
+            aria-pressed={account.favorite === true}
+            aria-label={account.favorite ? 'Remove favorite' : 'Favorite account'}
+            onClick={() => onToggleFavorite(account.id)}
+            className={account.favorite ? 'text-[#f5c451]' : 'text-muted hover:text-[#f5c451]'}
+          >
+            <Star size={15} fill={account.favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+          </button>
+        ) : null}
+      </article>
+    )
+  }
+
   return (
-    <article className="glass rounded-3xl transition duration-200 hover:-translate-y-0.5 hover:border-accent/45">
-      <button
-        type="button"
-        onClick={() => onOpen(account.id)}
-        className="flex w-full items-start gap-3 rounded-3xl px-3.5 pt-3.5 pb-1 text-left"
-      >
+    <article className="rounded-2xl border border-line bg-[#10182a]/90 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+      <button type="button" onClick={() => onOpen(account.id)} className="flex w-full items-center gap-2.5 text-left">
         {onSelect ? (
           <input
             type="checkbox"
@@ -35,46 +81,30 @@ function AccountCardView({ account, onOpen, onToggleFavorite, onMove, selected, 
         ) : null}
         <IssuerBadge issuer={account.issuer} />
         <span className="min-w-0 flex-1">
-          <span className="flex items-start justify-between gap-2">
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold tracking-tight">{account.issuer}</span>
-              <span className="mt-0.5 block truncate text-xs text-muted">{accountLabel(account)}</span>
-              <span className="mt-1.5 flex items-center gap-1.5">
-                <span className="chip">{categoryName(account)}</span>
-                {isRecent(account) ? <span className="chip chip-on">New</span> : null}
-              </span>
-            </span>
-            <CountdownRing period={account.period} />
-          </span>
+          <span className="block truncate text-sm font-semibold">{account.issuer}</span>
+          <span className="block truncate text-[11px] text-muted">{accountLabel(account)}</span>
         </span>
+        <CountdownRing period={account.period} orb />
       </button>
-      <div className="flex items-center justify-between gap-2 px-3.5 pt-2 pb-3.5">
+      <div className="mt-2 flex items-center gap-2 pl-[3.25rem]">
         <div className="min-w-0 flex-1">
-          <OtpCodeBlock account={account} grouped={grouped} />
+          <OtpCodeBlock account={account} grouped={grouped} hero bar />
         </div>
-        <div className="flex items-center gap-1">
-          {onToggleFavorite ? (
-            <button
-              type="button"
-              aria-pressed={account.favorite === true}
-              aria-label={account.favorite ? 'Remove favorite' : 'Favorite account'}
-              onClick={() => onToggleFavorite(account.id)}
-              className="rounded-lg p-1.5 text-muted transition duration-200 hover:text-warn"
-            >
-              <Star size={14} fill={account.favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+        {editing && onEdit ? (
+          <button type="button" aria-label={`Edit ${account.issuer}`} onClick={() => onEdit(account.id)} className="rounded-lg p-1 text-muted hover:text-text">
+            <Pencil size={14} aria-hidden="true" />
+          </button>
+        ) : null}
+        {editing && onMove ? (
+          <>
+            <button type="button" aria-label="Move account up" onClick={() => onMove(account.id, -1)} className="rounded-lg p-1 text-muted hover:text-text">
+              <ChevronUp size={14} aria-hidden="true" />
             </button>
-          ) : null}
-          {onMove ? (
-            <>
-              <button type="button" aria-label="Move account up" onClick={() => onMove(account.id, -1)} className="rounded-lg p-1 text-muted hover:text-text">
-                <ChevronUp size={14} aria-hidden="true" />
-              </button>
-              <button type="button" aria-label="Move account down" onClick={() => onMove(account.id, 1)} className="rounded-lg p-1 text-muted hover:text-text">
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-            </>
-          ) : null}
-        </div>
+            <button type="button" aria-label="Move account down" onClick={() => onMove(account.id, 1)} className="rounded-lg p-1 text-muted hover:text-text">
+              <ChevronDown size={14} aria-hidden="true" />
+            </button>
+          </>
+        ) : null}
       </div>
     </article>
   )
@@ -84,7 +114,7 @@ export const AccountCard = memo(AccountCardView)
 
 export function accountLabel(account: { accountName: string; username: string }) {
   if (account.username && account.username !== account.accountName) {
-    return `${account.accountName} · ${account.username}`
+    return account.username
   }
   return account.accountName
 }
