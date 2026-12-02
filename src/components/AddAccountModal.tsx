@@ -12,6 +12,7 @@ interface AddAccountModalProps {
   surface: 'popup' | 'dashboard'
   initialValues?: Omit<AccountFormValues, 'secret'>
   categories?: string[]
+  startMethod?: 'manual' | 'scan'
   onClose: () => void
   onSave: (values: AccountFormValues) => Promise<void>
 }
@@ -33,7 +34,7 @@ const EMPTY_FORM: AccountFormValues = {
 const fieldClass =
   'w-full rounded-2xl border border-line bg-ink/80 px-3 py-2.5 text-sm outline-none focus:border-accent/60'
 
-export function AddAccountModal({ mode, surface, initialValues, categories = [], onClose, onSave }: AddAccountModalProps) {
+export function AddAccountModal({ mode, surface, initialValues, categories = [], startMethod = 'manual', onClose, onSave }: AddAccountModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const accountNameId = useId()
@@ -45,7 +46,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
   const periodId = useId()
   const websiteId = useId()
   const categoryId = useId()
-  const [method, setMethod] = useState<'manual' | 'scan'>('manual')
+  const [method, setMethod] = useState<'manual' | 'scan'>(startMethod)
   const [values, setValues] = useState<AccountFormValues>(() => ({
     ...EMPTY_FORM,
     ...initialValues,

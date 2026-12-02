@@ -13,12 +13,16 @@ export function OTPDisplay({
   error,
   large = false,
   grouped = shouldGroupCodes(),
+  hero = false,
+  compact = false,
 }: {
   digits: TotpDigits
   code?: string
   error?: string
   large?: boolean
   grouped?: boolean
+  hero?: boolean
+  compact?: boolean
 }) {
   if (error) {
     return (
@@ -29,6 +33,16 @@ export function OTPDisplay({
   }
 
   const shown = code ? (grouped ? formatOtp(code) : code) : maskFor(digits)
+  if (hero) {
+    return (
+      <p
+        className={large ? 'otp-hero otp-hero-lg' : compact ? 'otp-hero otp-hero-sm' : code ? 'otp-hero' : 'otp-hero is-empty'}
+        aria-label={code ? 'Current verification code' : 'Code loading'}
+      >
+        {shown}
+      </p>
+    )
+  }
   return (
     <p className="otp-row" aria-label={code ? 'Current verification code' : 'Code loading'}>
       {[...shown].map((char, index) =>

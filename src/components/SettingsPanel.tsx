@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { rememberBackup } from '@/services/backup-stamp'
 import { BackupError, backupService } from '@/services/backup.service'
 import { FingerprintError, fingerprintService } from '@/services/fingerprint.service'
 import { VaultWriteError } from '@/services/storage.service'
@@ -15,9 +16,10 @@ interface SettingsPanelProps {
   accounts: AccountRecord[]
   onSettings: (next: AppSettings) => void
   onRestore: (accounts: AccountRecord[]) => Promise<void>
+  section?: 'full' | 'backup'
 }
 
-export function SettingsPanel({ settings, accounts, onSettings, onRestore }: SettingsPanelProps) {
+export function SettingsPanel({ settings, accounts, onSettings, onRestore, section = 'full' }: SettingsPanelProps) {
   const [backupPassword, setBackupPassword] = useState('')
   const [backupConfirm, setBackupConfirm] = useState('')
   const [restorePassword, setRestorePassword] = useState('')
@@ -47,6 +49,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
     try {
       const file = await backupService.createBackup(accounts, backupPassword)
       downloadBackup(file)
+      await rememberBackup(file.createdAt)
       setBackupPassword('')
       setBackupConfirm('')
       setMessage('Encrypted backup downloaded. It does not include a readable secret.')
@@ -70,6 +73,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
       const incoming = await backupService.openBackup(restoreFile, restorePassword)
       const merged = mergeAccounts(accounts, incoming)
       await onRestore(merged.accounts)
+      await rememberBackup()
       setRestorePassword('')
       setRestoreFile(null)
       setMessage(`Restored ${incoming.length - merged.duplicates} account${incoming.length - merged.duplicates === 1 ? '' : 's'}. ${merged.duplicates} duplicate${merged.duplicates === 1 ? '' : 's'} skipped.`)
@@ -79,6 +83,47 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
       setBusy(false)
     }
   }
+
+  const backup = (
+      <section className="glass rounded-3xl p-4">
+        <h2 className="text-sm font-semibold tracking-tight">Encrypted backup</h2>
+        <form className="mt-3 space-y-2" onSubmit={(event) => void exportBackup(event)} autoComplete="off">
+          <input className={fieldClass} type="password" value={backupPassword} placeholder="Backup password" autoComplete="new-password" onChange={(event) => setBackupPassword(event.target.value)} />
+          <input className={fieldClass} type="password" value={backupConfirm} placeholder="Confirm backup password" autoComplete="new-password" onChange={(event) => setBackupConfirm(event.target.value)} />
+          <button type="submit" disabled={busy} className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">
+            Download encrypted backup
+          </button>
+        </form>
+        <form className="mt-4 space-y-2" onSubmit={(event) => void restoreBackup(event)} autoComplete="off">
+          <input
+            className="block w-full text-xs text-muted"
+            type="file"
+            accept="application/json,.json"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              if (!file) return
+              void file.text().then((text) => {
+                try {
+                  setRestoreFile(JSON.parse(text) as unknown)
+                  setError('')
+                } catch {
+                  setRestoreFile(null)
+                  setError('The backup file is damaged.')
+                }
+              })
+            }}
+          />
+          <input className={fieldClass} type="password" value={restorePassword} placeholder="Backup password" autoComplete="current-password" onChange={(event) => setRestorePassword(event.target.value)} />
+          <button type="submit" disabled={busy} className="rounded-xl border border-line px-3 py-2 text-sm font-medium disabled:opacity-60">
+            Restore backup
+          </button>
+        </form>
+        {message ? <p role="status" className="mt-3 text-xs text-accent">{message}</p> : null}
+        {error ? <p role="alert" className="mt-3 text-xs leading-5 text-danger">{error}</p> : null}
+      </section>
+  )
+
+  if (section === 'backup') return backup
 
   return (
     <div className="space-y-4">
@@ -142,42 +187,7 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore }: Set
         </p>
       </section>
 
-      <section className="glass rounded-3xl p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Encrypted backup</h2>
-        <form className="mt-3 space-y-2" onSubmit={(event) => void exportBackup(event)} autoComplete="off">
-          <input className={fieldClass} type="password" value={backupPassword} placeholder="Backup password" autoComplete="new-password" onChange={(event) => setBackupPassword(event.target.value)} />
-          <input className={fieldClass} type="password" value={backupConfirm} placeholder="Confirm backup password" autoComplete="new-password" onChange={(event) => setBackupConfirm(event.target.value)} />
-          <button type="submit" disabled={busy} className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-ink disabled:opacity-60">
-            Download encrypted backup
-          </button>
-        </form>
-        <form className="mt-4 space-y-2" onSubmit={(event) => void restoreBackup(event)} autoComplete="off">
-          <input
-            className="block w-full text-xs text-muted"
-            type="file"
-            accept="application/json,.json"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (!file) return
-              void file.text().then((text) => {
-                try {
-                  setRestoreFile(JSON.parse(text) as unknown)
-                  setError('')
-                } catch {
-                  setRestoreFile(null)
-                  setError('The backup file is damaged.')
-                }
-              })
-            }}
-          />
-          <input className={fieldClass} type="password" value={restorePassword} placeholder="Backup password" autoComplete="current-password" onChange={(event) => setRestorePassword(event.target.value)} />
-          <button type="submit" disabled={busy} className="rounded-xl border border-line px-3 py-2 text-sm font-medium disabled:opacity-60">
-            Restore backup
-          </button>
-        </form>
-        {message ? <p role="status" className="mt-3 text-xs text-accent">{message}</p> : null}
-        {error ? <p role="alert" className="mt-3 text-xs leading-5 text-danger">{error}</p> : null}
-      </section>
+      {backup}
 
       <section className="glass rounded-3xl p-4 text-xs leading-5 text-muted">
         <h2 className="text-sm font-semibold tracking-tight text-text">About</h2>

@@ -1,4 +1,4 @@
-import { LayoutGrid, Lock, Plus, Settings, SquareArrowOutUpRight, Star } from 'lucide-react'
+import { ChevronDown, Cloud, Lock, Pencil, Plus, Settings } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AccountCard } from '@/components/AccountCard'
@@ -6,10 +6,13 @@ import { LoginAssistant } from '@/components/LoginAssistant'
 import { AccountDetails } from '@/components/AccountDetails'
 const AddAccountModal = lazy(() => import('@/components/AddAccountModal').then((module) => ({ default: module.AddAccountModal })))
 import { BrandMark } from '@/components/BrandMark'
+import { DashboardFrame } from '@/components/DashboardHome'
+import type { DashboardView } from '@/components/DashboardHome'
 import { EmptyState } from '@/components/EmptyState'
 import { LockScreen } from '@/components/LockScreen'
 import { SearchBar } from '@/components/SearchBar'
 import { SettingsPanel } from '@/components/SettingsPanel'
+import { formatAgo, readBackupStamp } from '@/services/backup-stamp'
 import { categoriesOf, filterAccounts, moveAccount, nextPosition, sortAccounts } from '@/services/account-organize'
 import type { SortMode } from '@/services/account-organize'
 import { fingerprintService } from '@/services/fingerprint.service'
@@ -29,11 +32,9 @@ type Surface = 'popup' | 'dashboard'
 
 type Screen = { name: 'list' } | { name: 'details'; accountId: string }
 
-type ModalState = { mode: 'add' } | { mode: 'edit'; accountId: string } | null
+type ModalState = { mode: 'add'; method: 'manual' | 'scan' } | { mode: 'edit'; accountId: string } | null
 
 type Gate = 'loading' | VaultStatus | 'error'
-
-type DashboardView = 'accounts' | 'settings'
 
 export function AuthenticatorApp({ surface }: { surface: Surface }) {
   const [accounts, setAccounts] = useState<AccountRecord[]>([])
@@ -51,7 +52,10 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   const [categoryFilter, setCategoryFilter] = useState('')
   const [favoritesOnly, setFavoritesOnly] = useState(false)
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS)
-  const [view, setView] = useState<DashboardView>('accounts')
+  const [view, setView] = useState<DashboardView>('home')
+  const [editMode, setEditMode] = useState(false)
+  const [backupLabel, setBackupLabel] = useState('Never')
+  const [assistReady, setAssistReady] = useState(true)
   const [selecting, setSelecting] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [bulkGroup, setBulkGroup] = useState('')
@@ -147,6 +151,32 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       active = false
     }
   }, [gate])
+
+  useEffect(() => {
+    if (typeof localStorage === 'undefined') return
+    const saved = localStorage.getItem('securekey.assist.ready')
+    if (saved === '0') setAssistReady(false)
+    const nav = localStorage.getItem('securekey.nav')
+    if (nav === 'backup' || nav === 'settings' || nav === 'assistant' || nav === 'about' || nav === 'home') {
+      setView(nav)
+      localStorage.removeItem('securekey.nav')
+    }
+    void readBackupStamp().then((stamp) => {
+      if (stamp) setBackupLabel(formatAgo(stamp))
+    })
+  }, [])
+
+  useEffect(() => {
+    if (gate !== 'unlocked') return
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        document.getElementById(surface === 'dashboard' ? 'securekey-search-dash' : 'securekey-search')?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [gate, surface])
 
   useEffect(() => {
     if (!status) return
@@ -299,82 +329,33 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   }
 
   const list = (
-    <div className={surface === 'popup' ? 'space-y-2.5' : 'space-y-4'}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-muted uppercase">On this device</p>
-        <span className="chip chip-on">{accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}</span>
-      </div>
-      {gate === 'unlocked' ? <LoginAssistant surface={surface} accounts={accounts} /> : null}
-      {accounts.length > 0 ? (
-        <>
-          <SearchBar value={query} onChange={setQuery} />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <select
-              aria-label="Sort accounts"
-              className="control flex-1"
-              value={sortMode}
-              onChange={(event) => setSortMode(event.target.value as SortMode)}
-            >
-              <option value="manual">Manual order</option>
-              <option value="name">Name</option>
-              <option value="recent">Recently added</option>
-            </select>
-            <select
-              aria-label="Filter by group"
-              className="control flex-1"
-              value={categoryFilter}
-              onChange={(event) => setCategoryFilter(event.target.value)}
-            >
-              <option value="">All groups</option>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              aria-pressed={favoritesOnly}
-              onClick={() => setFavoritesOnly((current) => !current)}
-              className={favoritesOnly ? 'chip chip-on inline-flex items-center gap-1' : 'chip inline-flex items-center gap-1'}
-            >
-              <Star size={11} aria-hidden="true" />
-              Favorites
-            </button>
-          </div>
-          {surface === 'dashboard' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="chip"
-                onClick={() => {
-                  setSelecting((current) => !current)
-                  setSelectedIds([])
-                }}
-              >
-                {selecting ? 'Done' : 'Select'}
+    <div className="space-y-2.5">
+      <SearchBar value={query} onChange={setQuery} shortcut />
+      {gate === 'unlocked' ? <LoginAssistant surface="popup" accounts={accounts} quiet enabled={assistReady} /> : null}
+      {surface === 'popup' && editMode ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="chip" onClick={() => { setSelecting((current) => !current); setSelectedIds([]) }}>
+            {selecting ? 'Done' : 'Select'}
+          </button>
+          {selecting ? (
+            <>
+              <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-danger" onClick={() => void removeSelected()}>
+                Remove selected
               </button>
-              {selecting ? (
-                <>
-                  <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-danger" onClick={() => void removeSelected()}>
-                    Remove selected
-                  </button>
-                  <input
-                    aria-label="Group for selected accounts"
-                    className="control w-36"
-                    value={bulkGroup}
-                    maxLength={32}
-                    placeholder="Group name"
-                    onChange={(event) => setBulkGroup(event.target.value)}
-                  />
-                  <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-muted" onClick={() => void assignGroup()}>
-                    Assign group
-                  </button>
-                </>
-              ) : null}
-            </div>
+              <input
+                aria-label="Group for selected accounts"
+                className="control w-28"
+                value={bulkGroup}
+                maxLength={32}
+                placeholder="Group name"
+                onChange={(event) => setBulkGroup(event.target.value)}
+              />
+              <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-muted" onClick={() => void assignGroup()}>
+                Assign group
+              </button>
+            </>
           ) : null}
-        </>
+        </div>
       ) : null}
       {status ? (
         <p role="status" className="text-xs text-accent">
@@ -396,16 +377,19 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           }
         />
       ) : (
-        <div className={surface === 'dashboard' ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3' : 'space-y-3'}>
+        <div className="space-y-2.5">
           {visible.map((account) => (
             <AccountCard
               key={account.id}
               account={account}
+              layout="popup"
+              editing={editMode}
               onOpen={openAccount}
+              onEdit={(accountId) => setModal({ mode: 'edit', accountId })}
               onToggleFavorite={toggleFavorite}
-              onMove={canReorder ? reorder : undefined}
+              onMove={editMode && canReorder ? reorder : undefined}
               selected={selectedIds.includes(account.id)}
-              onSelect={surface === 'dashboard' && selecting ? toggleSelect : undefined}
+              onSelect={editMode && selecting ? toggleSelect : undefined}
               grouped={settings.codeStyle !== 'plain'}
             />
           ))}
@@ -438,20 +422,26 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
         onFingerprint={() => void submitFingerprint()}
         onSubmit={(password) => void submitPassword(password)}
       />
-    ) : surface === 'dashboard' && view === 'settings' ? (
+    ) : surface === 'dashboard' && (view === 'settings' || view === 'backup') ? (
       gate === 'unlocked' ? (
         <SettingsPanel
           settings={settings}
           accounts={accounts}
+          section={view === 'backup' ? 'backup' : 'full'}
           onSettings={setSettings}
           onRestore={async (next) => {
             await commit(next)
+            setBackupLabel('Just now')
             setStatus('Backup restored.')
           }}
         />
       ) : (
         <p className="text-sm text-muted">Unlock SecureKey before opening settings.</p>
       )
+    ) : surface === 'dashboard' && view === 'assistant' ? (
+      <LoginAssistant surface="dashboard" accounts={accounts} enabled={assistReady} />
+    ) : surface === 'dashboard' && view === 'about' ? (
+      <AboutPanel />
     ) : screen.name === 'details' && selected ? (
       <AccountDetails
         account={selected}
@@ -466,33 +456,72 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
 
   const unlocked = gate === 'unlocked'
 
+  const showVaultHome = view === 'home' && unlocked && screen.name === 'list'
+
   return (
     <>
       {surface === 'popup' ? (
-        <PopupShell
-          onOpenDashboard={openDashboard}
-          onAdd={() => setModal({ mode: 'add' })}
+        <PopupFrame
+          unlocked={unlocked}
+          onOpenDashboard={() => openDashboard()}
+          onBackup={() => openDashboard('backup')}
+          onAdd={() => setModal({ mode: 'add', method: 'manual' })}
           onLock={unlocked ? () => void lockExtension() : undefined}
-          showAdd={unlocked && screen.name === 'list' && modal === null}
+          editMode={editMode}
+          onToggleEdit={() => {
+            if (screen.name === 'details' && selected) setModal({ mode: 'edit', accountId: selected.id })
+            else setEditMode((current) => !current)
+          }}
+          showDock={unlocked && modal === null}
         >
           {content}
-        </PopupShell>
+        </PopupFrame>
       ) : (
-        <DashboardShell
-          onAdd={() => setModal({ mode: 'add' })}
-          onLock={unlocked ? () => void lockExtension() : undefined}
-          showAdd={unlocked && screen.name === 'list' && view === 'accounts'}
+        <DashboardFrame
           view={view}
           onView={setView}
+          unlocked={unlocked}
+          onLock={unlocked ? () => void lockExtension() : undefined}
+          onRefresh={unlocked ? () => { void vaultService.loadUnlocked().then((rows) => { if (!rows) lockNow(); else setAccounts(rows) }) } : undefined}
+          accounts={accounts}
+          visible={visible}
+          query={query}
+          onQuery={setQuery}
+          sortMode={sortMode}
+          onSort={setSortMode}
+          favoritesOnly={favoritesOnly}
+          onFavorites={setFavoritesOnly}
+          categories={categories}
+          categoryFilter={categoryFilter}
+          onCategory={setCategoryFilter}
+          settings={settings}
+          backupLabel={backupLabel}
+          assistReady={assistReady}
+          onAssist={(value) => {
+            setAssistReady(value)
+            localStorage.setItem('securekey.assist.ready', value ? '1' : '0')
+          }}
+          onOpen={openAccount}
+          onToggleFavorite={toggleFavorite}
+          onAdd={() => setModal({ mode: 'add', method: 'manual' })}
+          onScan={() => setModal({ mode: 'add', method: 'scan' })}
+          onSelect={toggleSelect}
+          selectedIds={selectedIds}
+          selecting={selecting}
+          grouped={settings.codeStyle !== 'plain'}
+          status={status}
+          loadError={loadError}
+          detail={showVaultHome ? undefined : view === 'home' ? content : undefined}
         >
           {content}
-        </DashboardShell>
+        </DashboardFrame>
       )}
       {modal ? (
         <Suspense fallback={null}>
         <AddAccountModal
           mode={modal.mode}
           surface={surface}
+          startMethod={modal.mode === 'add' ? modal.method : 'manual'}
           initialValues={
             editing
               ? {
@@ -519,128 +548,90 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   )
 }
 
-function PopupShell({
+function PopupFrame({
   children,
+  unlocked,
   onOpenDashboard,
+  onBackup,
   onAdd,
   onLock,
-  showAdd,
+  editMode,
+  onToggleEdit,
+  showDock,
 }: {
   children: ReactNode
+  unlocked: boolean
   onOpenDashboard: () => void
+  onBackup: () => void
   onAdd: () => void
   onLock?: () => void
-  showAdd: boolean
+  editMode: boolean
+  onToggleEdit: () => void
+  showDock: boolean
 }) {
   return (
     <div className="surface-bg flex h-full flex-col text-text">
-      <header className="flex items-center justify-between gap-3 px-3.5 pt-3 pb-2">
+      <header className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
         <div className="flex items-center gap-2.5">
           <BrandMark />
-          <div>
-            <p className="text-[10px] font-semibold tracking-[0.18em] text-accent uppercase">SecureKey</p>
-            <p className="text-sm font-semibold tracking-tight">Authenticator</p>
+          <div className="leading-tight">
+            <p className="text-sm font-semibold tracking-tight">SecureKey</p>
+            <p className="text-[11px] text-muted">Authenticator</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          {onLock ? <LockButton onClick={onLock} /> : null}
-          <button
-            type="button"
-            onClick={onOpenDashboard}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink/40 px-2 py-1.5 text-[11px] font-semibold text-muted transition duration-200 hover:border-accent/40 hover:text-text"
-          >
-            <SquareArrowOutUpRight size={13} aria-hidden="true" />
-            Dashboard
+          {unlocked && onLock ? (
+            <details className="relative">
+              <summary className="status-pill cursor-pointer list-none">
+                <span className="size-1.5 rounded-full bg-[#34d399]" />
+                Unlocked
+                <ChevronDown size={12} aria-hidden="true" />
+              </summary>
+              <button type="button" onClick={onLock} className="absolute right-0 z-20 mt-1 flex items-center gap-2 rounded-xl border border-line bg-[#10182a] px-3 py-2 text-xs font-semibold">
+                <Lock size={12} aria-hidden="true" />
+                Lock
+              </button>
+            </details>
+          ) : null}
+          <button type="button" aria-label="Open dashboard" onClick={onOpenDashboard} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text">
+            <Settings size={14} aria-hidden="true" />
           </button>
         </div>
       </header>
       <div className="scroll-pane min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">{children}</div>
-      {showAdd ? (
-        <footer className="px-3.5 pt-1 pb-3">
-          <AddButton onClick={onAdd} />
+      {showDock ? (
+        <footer className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2 border-t border-white/5 px-3 py-2.5">
+          <button type="button" aria-pressed={editMode} onClick={onToggleEdit} className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-text">
+            <Pencil size={13} aria-hidden="true" />
+            Edit
+          </button>
+          <button type="button" onClick={onAdd} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-2 text-xs font-semibold text-white">
+            <Plus size={14} aria-hidden="true" />
+            Add New Account
+          </button>
+          <button type="button" aria-label="Backup" onClick={onBackup} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text">
+            <Cloud size={14} aria-hidden="true" />
+          </button>
+          {onLock ? (
+            <button type="button" aria-label="Lock" onClick={onLock} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text">
+              <Lock size={14} aria-hidden="true" />
+            </button>
+          ) : (
+            <span />
+          )}
         </footer>
       ) : null}
     </div>
   )
 }
 
-function DashboardShell({
-  children,
-  onAdd,
-  onLock,
-  showAdd,
-  view,
-  onView,
-}: {
-  children: ReactNode
-  onAdd: () => void
-  onLock?: () => void
-  showAdd: boolean
-  view: DashboardView
-  onView: (view: DashboardView) => void
-}) {
+function AboutPanel() {
   return (
-    <div className="surface-bg min-h-screen text-text">
-      <div className="mx-auto grid min-h-screen max-w-7xl md:grid-cols-[260px_1fr]">
-        <aside className="flex flex-col border-b border-line/80 bg-panel/35 px-4 py-5 backdrop-blur-md md:min-h-screen md:border-r md:border-b-0 md:px-4 md:py-6">
-          <div className="flex items-center gap-2.5 px-2">
-            <BrandMark />
-            <div>
-              <p className="text-[10px] font-semibold tracking-[0.18em] text-accent uppercase">SecureKey</p>
-              <p className="text-sm font-semibold tracking-tight">Authenticator</p>
-            </div>
-          </div>
-          <nav className="mt-8 space-y-1.5" aria-label="Dashboard">
-            <button
-              type="button"
-              aria-current={view === 'accounts' ? 'page' : undefined}
-              onClick={() => onView('accounts')}
-              className={navClass(view === 'accounts')}
-            >
-              <LayoutGrid size={16} aria-hidden="true" />
-              Accounts
-            </button>
-            <button
-              type="button"
-              aria-current={view === 'settings' ? 'page' : undefined}
-              onClick={() => onView('settings')}
-              className={navClass(view === 'settings')}
-            >
-              <Settings size={16} aria-hidden="true" />
-              Settings
-            </button>
-          </nav>
-          <div className="glass mt-6 rounded-3xl px-3.5 py-3 text-[11px] leading-5 text-muted md:mt-auto">
-            Codes stay on this device and are encrypted with your master password. If you forget that password, the accounts cannot be recovered. Backups use a separate password.
-          </div>
-        </aside>
-        <main className="px-4 py-6 sm:px-8 lg:px-10">
-          <div className="mb-6 flex items-end justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.18em] text-accent uppercase">Vault</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight">{view === 'settings' ? 'Settings' : 'Accounts'}</h1>
-              <p className="mt-1 text-sm text-muted">
-                {view === 'settings' ? 'Theme, lock, fingerprint, and encrypted backup.' : 'Local codes, encrypted before they are saved.'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {onLock ? <LockButton onClick={onLock} /> : null}
-              {showAdd ? (
-                <div className="hidden sm:block">
-                  <AddButton onClick={onAdd} />
-                </div>
-              ) : null}
-            </div>
-          </div>
-          <div className={view === 'settings' ? 'max-w-3xl' : ''}>{children}</div>
-          {showAdd ? (
-            <div className="mt-4 sm:hidden">
-              <AddButton onClick={onAdd} />
-            </div>
-          ) : null}
-        </main>
-      </div>
-    </div>
+    <section className="max-w-xl space-y-3">
+      <h1 className="text-xl font-semibold">About</h1>
+      <p className="text-sm leading-6 text-muted">SecureKey Authenticator 1.0.0. Codes are generated on this device and are not sent to a server.</p>
+      <p className="text-sm leading-6 text-muted">Secrets stay in the encrypted vault. Backups are a separate encrypted file. The login assistant sends only an approved code to the open site.</p>
+    </section>
   )
 }
 
@@ -666,36 +657,4 @@ function accountFrom(id: string, values: AccountFormValues, secret: string, prev
   if (previous?.position !== undefined) account.position = previous.position
   if (previous?.createdAt !== undefined) account.createdAt = previous.createdAt
   return account
-}
-
-function navClass(active: boolean) {
-  return active
-    ? 'flex w-full items-center gap-2.5 rounded-2xl bg-accent/12 px-3 py-2.5 text-left text-sm font-semibold text-text'
-    : 'flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-sm text-muted transition duration-200 hover:bg-black/5 hover:text-text'
-}
-
-function LockButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink/40 px-2.5 py-1.5 text-[11px] font-semibold text-muted transition duration-200 hover:border-accent/40 hover:text-text"
-    >
-      <Lock size={13} aria-hidden="true" />
-      Lock
-    </button>
-  )
-}
-
-function AddButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-accent px-3.5 py-2.5 text-sm font-semibold text-ink shadow-[0_10px_24px_rgba(62,224,176,0.22)] transition duration-200 hover:brightness-110 focus-visible:outline-white sm:w-auto"
-    >
-      <Plus size={16} aria-hidden="true" />
-      Add account
-    </button>
-  )
 }

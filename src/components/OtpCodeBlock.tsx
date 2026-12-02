@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
+import { PeriodBar } from '@/components/CountdownRing'
 import { OTPDisplay } from '@/components/OTPDisplay'
 import { useLiveTotp } from '@/hooks/useLiveTotp'
 import { clipboardClearDelay, shouldGroupCodes } from '@/services/settings.service'
@@ -9,10 +10,18 @@ export function OtpCodeBlock({
   account,
   large = false,
   grouped = shouldGroupCodes(),
+  hero = false,
+  copy = true,
+  compact = false,
+  bar = false,
 }: {
   account: AccountRecord
   large?: boolean
   grouped?: boolean
+  hero?: boolean
+  copy?: boolean
+  compact?: boolean
+  bar?: boolean
 }) {
   const { code, error } = useLiveTotp(account)
   const [copied, setCopied] = useState(false)
@@ -33,19 +42,22 @@ export function OtpCodeBlock({
   }
 
   return (
-    <div className="flex items-end justify-between gap-3">
-      <OTPDisplay digits={account.digits} code={code} error={error} large={large} grouped={grouped} />
-      <button
+    <div className={copy || bar ? 'flex items-center justify-between gap-3' : 'min-w-0'}>
+      <div className="min-w-0 flex-1">
+        <OTPDisplay digits={account.digits} code={code} error={error} large={large} grouped={grouped} hero={hero} compact={compact} />
+        {bar ? <PeriodBar period={account.period} /> : null}
+      </div>
+      {copy ? <button
         type="button"
         onClick={() => {
           void copyCode()
         }}
         disabled={!code}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-ink/40 px-2.5 py-1.5 text-xs font-semibold text-muted transition duration-200 hover:border-accent/50 hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#10192c] px-2.5 py-1.5 text-xs font-semibold text-muted transition duration-200 hover:border-accent/50 hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
       >
         {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
         {copied ? 'Copied' : copyError ? 'Failed' : 'Copy'}
-      </button>
+      </button> : null}
       <p className="sr-only" role="status">
         {copied ? 'Code copied.' : copyError ? 'Could not copy the code.' : ''}
       </p>
