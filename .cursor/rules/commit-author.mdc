@@ -1,0 +1,19 @@
+---
+description: Commits use only the signed-in user as author, never Cursor
+alwaysApply: true
+---
+
+# Commit author is the signed-in user only
+
+Every commit in this repo, and the same rule for future projects, has one author and one committer: the signed-in user. Never Cursor, cursoragent, or `cursoragent@cursor.com`.
+
+Git `user.name` and `user.email` are unset on this machine. Use the signed-in GitHub account:
+
+- Name: `Mrehankamboh`
+- Email: `321688497+Mrehankamboh@users.noreply.github.com`
+
+Pass those only as `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`, and `GIT_COMMITTER_EMAIL` for that commit. Do not change git config.
+
+Do not add `Co-authored-by: Cursor` or any other co-author trailer. If a tool inserts that trailer, remove it before pushing.
+
+Do not rewrite commits already on `origin/main`, and do not force-push, to delete old trailers.

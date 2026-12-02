@@ -4,6 +4,14 @@ SecureKey Authenticator is a local-first two-factor authentication extension for
 
 Version 1.0.0 is prepared for manual Chrome Web Store review. The built extension in `dist/` is committed so it can be loaded unpacked. Nothing in this repository uploads it to the store.
 
+## Screenshots
+
+The pictures below are the real popup and dashboard, shown with sample accounts for documentation. They are not a saved vault, and the codes are not usable secrets.
+
+![SecureKey popup with live codes, a countdown, and the add-account bar](docs/images/popup.png)
+
+![SecureKey dashboard with the account list, quick actions, and security status](docs/images/dashboard.png)
+
 ## Features
 
 - Master password with AES-256-GCM encryption and PBKDF2-SHA256 (600,000 iterations).
@@ -15,6 +23,51 @@ Version 1.0.0 is prepared for manual Chrome Web Store review. The built extensio
 - User-approved login assistant that fills a code only after a click and does not submit the form.
 - Dark and light themes, auto-lock, and optional clipboard clearing that still runs after the popup closes.
 - Dashboard for settings and bulk account changes.
+
+## How it works
+
+SecureKey stays on this computer. A website never receives the vault key or the saved secret. The steps below are the normal path from an empty extension to a filled login code.
+
+### 1. Create the vault, then unlock it
+
+The first time you open the popup, choose a master password. SecureKey does not store that password. It derives an AES-256-GCM key with PBKDF2-HMAC-SHA256, a random 16-byte salt, and 600,000 iterations, then encrypts the account list.
+
+On the next visit the vault is locked. Type the master password to unlock. While it is unlocked, the raw key is kept only in `chrome.storage.session` so the popup can keep working. Lock, idle timeout, or closing the browser removes it. A forgotten password cannot be reset.
+
+### 2. Add an account
+
+Open **Add New Account** from the popup or the dashboard.
+
+- **Type the secret.** Enter the account name, the issuer, and the Base32 secret from the site’s authenticator setup. Optional fields are the username, website host, group, digits (6 or 8), and period (30 or 60 seconds). The form rejects an empty name, a secret that is not valid Base32, and text longer than 200 characters.
+- **Scan a QR code.** Choose the scan path and point the camera at the site’s authenticator QR, or pick an image. Decoding happens on this device. HOTP codes and Google’s migration QR are not accepted.
+
+Saving encrypts the whole account list again with a new initialization vector and writes it to `chrome.storage.local`. The secret is not written to the page, to a log, or to a server.
+
+### 3. Read the current code
+
+Each account card generates a TOTP code on this device with `otplib` (RFC 6238). SHA-1, SHA-256, and SHA-512 are supported. The code changes when the 30 or 60 second step changes. A ring and a bar show how much of the step is left. Copy puts only the current digits on the clipboard. If clipboard clearing is on, an offscreen page clears it after 15, 30, or 60 seconds.
+
+### 4. Fill a code on an HTTPS page
+
+The login assistant does not run by itself and does not submit the form.
+
+1. Turn **Draft Ready** on from the dashboard if you want the assistant available.
+2. Open the site’s verification page. The page must be HTTPS, or plain HTTP only on `localhost`, `127.0.0.1`, or `[::1]`.
+3. Open the SecureKey popup and choose **Fill code** for the matching account.
+4. The popup generates the current digits and asks the extension background script to deliver them. The background script checks that the request came from this extension, that the tab is the active tab, and that the host matches the account.
+5. The page script accepts the message only from this extension, checks the address again, and writes the digits into the code fields. The secret never leaves the extension.
+
+The first time you fill a site, Chrome may ask you to allow SecureKey to watch that site. Until you allow it, the assistant cannot see the form.
+
+### 5. Back up and restore
+
+From **Backup & Restore**, enter the master password and a separate backup password. SecureKey decrypts the vault with the master password, then encrypts a new file with the backup password, again using PBKDF2 (600,000 iterations) and AES-256-GCM. The download is a `securekey-backup` JSON file. It does not contain the master password or a readable secret.
+
+On another computer, install SecureKey, create that computer’s own master password, choose the file, and enter the backup password. Restore rejects a file that is not this format, then re-encrypts the accounts with the vault key on that computer. Fingerprint unlock does not travel with the file.
+
+### 6. Lock
+
+Choose **Lock** in the popup or the dashboard, or wait for auto-lock. Locking deletes the session key. The encrypted vault stays on the device. Opening the popup again asks for the master password.
 
 ## Technology
 
@@ -91,7 +144,8 @@ A store upload zip can be made from the contents of `dist` so `manifest.json` is
 - The login assistant receives only a 6–8 digit code after the user clicks Fill. The content script never receives the secret or the vault key. Host matching is exact unless the account explicitly allows subdomains.
 - Codes are filled only on https pages, or on plain http at `localhost`, `127.0.0.1`, or `[::1]`. On a plain http site, anyone on the same network could fake the page.
 - The code goes to the top frame of the checked tab only. The page script checks its own address again before filling, so a page that navigated away in between gets nothing.
-- Account logos are drawn inside the extension. A content security policy stops extension pages from loading remote images, scripts, or requests.
+- Account logos are drawn inside the extension. The extension-page content security policy is `default-src 'self'`, with `script-src 'self'`, `object-src 'none'`, `frame-src 'none'`, `worker-src 'self'`, and `connect-src 'self'`. Remote images, scripts, frames, and network requests are blocked.
+- Extension pages do not use `eval`, `new Function`, or HTML injection. Account names and codes are rendered as text.
 - Copied codes are cleared by a hidden offscreen page, so the timer keeps running after the popup closes.
 - Optional site access stays off until the user allows **Watch verification pages**.
 
