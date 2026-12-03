@@ -11,14 +11,16 @@ import {
   formatMissingQr,
   formatQrProgress,
   isMigrationCode,
-  previewFromMigration,
-  previewFromOtp,
+  prepareMigrationPreview,
+  prepareOtpPreview,
   selectAllValid,
   sessionStatusLabel,
   skipDuplicateSelection,
+  takeSelectedDrafts,
   toggleRow,
+  wipeDraftSecrets,
 } from '@/services/import-preview'
-import type { ImportPreviewRow, ImportResult, ImportRowStatus } from '@/services/import-preview'
+import type { ImportDraft, ImportPreviewRow, ImportResult, ImportRowStatus } from '@/services/import-preview'
 import { QrParseError, qrService } from '@/services/qr.service'
 
 type Stage = 'choose' | 'google' | 'totp' | 'upload' | 'preview' | 'result'
@@ -36,19 +38,22 @@ const GOOGLE_STEPS = [
 const SECURITY_NOTES = [
   'Codes are read on this device only.',
   'Secret keys are not shown.',
-  'Selected accounts are not saved from this screen.',
+  'Selected accounts are encrypted on this device only after you confirm.',
   'Accounts already on your phone are left in place.',
 ]
 
 export function ImportAccounts({
   existing,
   onManual,
+  onImport,
 }: {
   existing: Array<{ issuer: string; secret: string }>
   onManual: () => void
+  onImport: (drafts: ImportDraft[]) => Promise<{ imported: number; failed: number }>
 }) {
   const sessionRef = useRef(createAuthenticatorImportSession())
   const existingRef = useRef(existing)
+  const draftsRef = useRef<ImportDraft[]>([])
   const [stage, setStage] = useState<Stage>('choose')
   const [progress, setProgress] = useState(() => sessionRef.current.snapshot())
   const [rows, setRows] = useState<ImportPreviewRow[]>([])
@@ -57,12 +62,19 @@ export function ImportAccounts({
   const [notice, setNotice] = useState('')
   const [cameraOn, setCameraOn] = useState(false)
   const [scannerKey, setScannerKey] = useState(0)
+  const [saving, setSaving] = useState(false)
 
   existingRef.current = existing
+
+  function dropDrafts() {
+    wipeDraftSecrets(draftsRef.current)
+    draftsRef.current = []
+  }
 
   useEffect(() => {
     const session = sessionRef.current
     return () => {
+      wipeDraftSecrets(draftsRef.current)
       session.clear()
     }
   }, [])
@@ -75,25 +87,27 @@ export function ImportAccounts({
     setScannerKey((key) => key + 1)
   }
 
-  function openPreview(accounts: MigrationAccount[]) {
-    const preview = previewFromMigration(accounts, existingRef.current)
-    setRows(preview)
-    setSelected(defaultSelectedIds(preview))
+  function showPreview(rows: ImportPreviewRow[], drafts: ImportDraft[]) {
+    dropDrafts()
+    draftsRef.current = drafts
+    setRows(rows)
+    setSelected(defaultSelectedIds(rows))
     setResult(null)
     setNotice('')
     setStage('preview')
+  }
+
+  function openPreview(accounts: MigrationAccount[]) {
+    const prepared = prepareMigrationPreview(accounts, existingRef.current)
+    showPreview(prepared.rows, prepared.drafts)
     const cleared = sessionRef.current.clear()
     setProgress(cleared)
   }
 
   function openOtp(value: string) {
     try {
-      const preview = previewFromOtp(qrService.parseOtpAuthUri(value))
-      setRows(preview)
-      setSelected(defaultSelectedIds(preview))
-      setResult(null)
-      setNotice('')
-      setStage('preview')
+      const prepared = prepareOtpPreview(qrService.parseOtpAuthUri(value))
+      showPreview(prepared.rows, prepared.drafts)
     } catch (error) {
       setNotice(error instanceof QrParseError ? error.message : 'This QR code could not be read.')
     }
@@ -122,6 +136,7 @@ export function ImportAccounts({
 
   function choose(method: ScanMethod) {
     resetSession()
+    dropDrafts()
     setRows([])
     setSelected([])
     setResult(null)
@@ -131,29 +146,45 @@ export function ImportAccounts({
   function cancel() {
     const next = sessionRef.current.cancel()
     setProgress(next)
+    dropDrafts()
     setRows([])
     setSelected([])
     setResult(null)
     setNotice('')
     setCameraOn(false)
+    setSaving(false)
     setStage('choose')
   }
 
   function restart() {
     resetSession()
+    dropDrafts()
     setRows([])
     setSelected([])
     setResult(null)
     setStage('google')
   }
 
-  function confirmImport() {
-    const next = buildImportResult(rows, selected)
-    setResult(next)
-    setRows([])
-    setSelected([])
-    sessionRef.current.clear()
-    setStage('result')
+  async function confirmImport() {
+    if (saving) return
+    const chosen = takeSelectedDrafts(draftsRef.current, selected)
+    setSaving(true)
+    setNotice('')
+    try {
+      const outcome = await onImport(chosen)
+      const next = buildImportResult(rows, selected, outcome)
+      dropDrafts()
+      wipeDraftSecrets(chosen)
+      setResult(next)
+      setRows([])
+      setSelected([])
+      sessionRef.current.clear()
+      setStage('result')
+    } catch (error) {
+      setNotice(error instanceof Error && error.name === 'VaultError' ? error.message : 'The selected accounts could not be saved.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const selectedCount = rows.filter((item) => item.selectable && selected.includes(item.id)).length
@@ -263,8 +294,10 @@ export function ImportAccounts({
           onSelectAll={() => setSelected(selectAllValid(rows))}
           onClear={() => setSelected([])}
           onSkip={() => setSelected((current) => skipDuplicateSelection(rows, current))}
-          onConfirm={confirmImport}
+          onConfirm={() => void confirmImport()}
           onCancel={cancel}
+          saving={saving}
+          notice={notice}
         />
       ) : null}
 
@@ -342,6 +375,8 @@ function PreviewPanel({
   onSkip,
   onConfirm,
   onCancel,
+  saving,
+  notice,
 }: {
   rows: ImportPreviewRow[]
   selected: string[]
@@ -352,13 +387,15 @@ function PreviewPanel({
   onSkip: () => void
   onConfirm: () => void
   onCancel: () => void
+  saving: boolean
+  notice: string
 }) {
   return (
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-sm font-semibold">Account preview</h2>
-          <p className="mt-1 text-xs text-muted">{selectedCount} valid {selectedCount === 1 ? 'account' : 'accounts'} selected. Nothing is saved until a later step.</p>
+          <p className="mt-1 text-xs text-muted">{selectedCount} valid {selectedCount === 1 ? 'account' : 'accounts'} selected. Nothing is saved until you confirm.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={onSelectAll} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium">
@@ -401,14 +438,15 @@ function PreviewPanel({
           ))}
         </ul>
       )}
+      {notice ? <p role="alert" className="text-xs leading-5 text-danger">{notice}</p> : null}
       <ActionRow>
         <button
           type="button"
           onClick={onConfirm}
-          disabled={selectedCount === 0}
+          disabled={selectedCount === 0 || saving}
           className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
         >
-          Import Selected Accounts
+          {saving ? 'Saving…' : 'Import Selected Accounts'}
         </button>
         <button type="button" onClick={onCancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
           Cancel
@@ -427,6 +465,8 @@ function ResultPanel({ result, onDone }: { result: ImportResult; onDone: () => v
     ['Duplicate warnings', result.warnings],
     ['Unsupported accounts', result.unsupported],
     ['Invalid accounts', result.invalid],
+    ['Imported accounts', result.imported],
+    ['Failed accounts', result.failed],
   ] as const
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-[#10182a] p-4" role="status">
@@ -439,7 +479,10 @@ function ResultPanel({ result, onDone }: { result: ImportResult; onDone: () => v
           </div>
         ))}
       </dl>
-      <p className="text-sm leading-6 text-muted">No accounts were saved. Saving the selection comes in a later step.</p>
+      <p className="text-sm leading-6 text-muted">
+        {result.imported === 1 ? '1 account was saved on this device.' : result.imported > 1 ? `${result.imported} accounts were saved on this device.` : 'No accounts were saved.'}
+      </p>
+      {result.failed > 0 ? <p role="alert" className="text-sm leading-6 text-danger">{result.failed === 1 ? '1 selected account could not be saved.' : `${result.failed} selected accounts could not be saved.`}</p> : null}
       <button type="button" onClick={onDone} className="rounded-full border border-line px-4 py-2 text-sm font-medium">
         Back to import methods
       </button>

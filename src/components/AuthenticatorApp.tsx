@@ -14,7 +14,10 @@ import { LockScreen } from '@/components/LockScreen'
 import { SearchBar } from '@/components/SearchBar'
 import { SettingsPanel } from '@/components/SettingsPanel'
 import { formatAgo, readBackupStamp } from '@/services/backup-stamp'
-import { categoriesOf, filterAccounts, moveAccount, nextPosition, sortAccounts } from '@/services/account-organize'
+import { categoriesOf, filterAccounts, mergeAccounts, moveAccount, nextPosition, sortAccounts } from '@/services/account-organize'
+import { isAccountRecord } from '@/services/account-records'
+import { accountRecordsFromDrafts } from '@/services/import-preview'
+import type { ImportDraft } from '@/services/import-preview'
 import type { SortMode } from '@/services/account-organize'
 import { fingerprintService } from '@/services/fingerprint.service'
 import { DEFAULT_SETTINGS, loadSettings } from '@/services/settings.service'
@@ -273,6 +276,24 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
     lockNow()
   }
 
+  async function importSelected(drafts: ImportDraft[]) {
+    const createdAt = Date.now()
+    const firstPosition = nextPosition(accounts) - Math.max(drafts.length - 1, 0)
+    const incoming = accountRecordsFromDrafts(
+      drafts,
+      drafts.map(() => crypto.randomUUID()),
+      createdAt,
+      firstPosition,
+    ).filter(isAccountRecord)
+    const merged = mergeAccounts(accounts, incoming)
+    const imported = merged.accounts.length - accounts.length
+    if (imported > 0) {
+      await commit(merged.accounts)
+      setStatus(imported === 1 ? 'Account saved.' : `${imported} accounts saved.`)
+    }
+    return { imported, failed: drafts.length - imported }
+  }
+
   async function saveAccount(values: AccountFormValues) {
     const secret = normalizeSecret(values.secret)
     if (modal?.mode === 'edit' && editing) {
@@ -431,7 +452,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
     ) : gate === 'setup' || gate === 'locked' ? (
       surface === 'dashboard' && view === 'import' && !isExtensionPage() ? (
         <Suspense fallback={<p className="text-sm text-muted">Loading import…</p>}>
-          <ImportAccounts existing={[]} onManual={() => setModal({ mode: 'add', method: 'manual' })} />
+          <ImportAccounts existing={[]} onManual={() => setModal({ mode: 'add', method: 'manual' })} onImport={importSelected} />
         </Suspense>
       ) : (
       <LockScreen
@@ -469,6 +490,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
         <ImportAccounts
           existing={accounts.map((account) => ({ issuer: account.issuer, secret: account.secret }))}
           onManual={() => setModal({ mode: 'add', method: 'manual' })}
+          onImport={importSelected}
         />
       </Suspense>
     ) : screen.name === 'details' && selected ? (
