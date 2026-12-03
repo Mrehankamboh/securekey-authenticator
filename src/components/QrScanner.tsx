@@ -7,18 +7,44 @@ import { QrParseError } from '@/services/qr.service'
 import { decodeQrSource } from '@/services/qr-decode'
 
 interface QrScannerProps {
-  onScanned: (account: ParsedOtpAuth) => void
+  onScanned?: (account: ParsedOtpAuth) => void
+  onText?: (value: string) => void
+  continuous?: boolean
+  showCamera?: boolean
+  showUpload?: boolean
+  showLink?: boolean
+  linkPlaceholder?: string
+  onCamera?: (active: boolean) => void
 }
 
-export function QrScanner({ onScanned }: QrScannerProps) {
+export function QrScanner({
+  onScanned,
+  onText,
+  continuous = false,
+  showCamera = true,
+  showUpload = true,
+  showLink = true,
+  linkPlaceholder = 'otpauth:// link',
+  onCamera,
+}: QrScannerProps) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const stopRef = useRef(false)
   const pausedRef = useRef(false)
   const timerRef = useRef<number | null>(null)
+  const lastRawRef = useRef('')
+  const onScannedRef = useRef(onScanned)
+  const onTextRef = useRef(onText)
+  const continuousRef = useRef(continuous)
+  const onCameraRef = useRef(onCamera)
   const [cameraOn, setCameraOn] = useState(false)
   const [link, setLink] = useState('')
   const [error, setError] = useState('')
+
+  onScannedRef.current = onScanned
+  onTextRef.current = onText
+  continuousRef.current = continuous
+  onCameraRef.current = onCamera
 
   useEffect(() => {
     return () => {
@@ -32,6 +58,11 @@ export function QrScanner({ onScanned }: QrScannerProps) {
     timerRef.current = null
   }
 
+  function setCamera(active: boolean) {
+    setCameraOn(active)
+    onCameraRef.current?.(active)
+  }
+
   function stopCamera() {
     stopRef.current = true
     clearTimer()
@@ -39,17 +70,33 @@ export function QrScanner({ onScanned }: QrScannerProps) {
     streamRef.current = null
     const video = videoRef.current
     if (video) video.srcObject = null
-    setCameraOn(false)
+    setCamera(false)
   }
 
   function accept(raw: string) {
     if (pausedRef.current) return
+    if (onTextRef.current) {
+      const value = raw.trim()
+      if (!value) {
+        setError('Enter a code first.')
+        return
+      }
+      if (value === lastRawRef.current) return
+      lastRawRef.current = value
+      setError('')
+      onTextRef.current(value)
+      if (!continuousRef.current) {
+        setLink('')
+        stopCamera()
+      }
+      return
+    }
     try {
       const parsed = qrService.parseOtpAuthUri(raw)
       setError('')
       setLink('')
       stopCamera()
-      onScanned(parsed)
+      onScannedRef.current?.(parsed)
     } catch (caught) {
       pausedRef.current = true
       setError(caught instanceof QrParseError ? caught.message : 'This QR code could not be read.')
@@ -84,7 +131,7 @@ export function QrScanner({ onScanned }: QrScannerProps) {
       }
       video.srcObject = stream
       await video.play()
-      setCameraOn(true)
+      setCamera(true)
       const scan = () => {
         if (stopRef.current) return
         if (!pausedRef.current && video.videoWidth > 0) {
@@ -92,7 +139,7 @@ export function QrScanner({ onScanned }: QrScannerProps) {
             const raw = decodeQrSource(video)
             if (raw) {
               accept(raw)
-              return
+              if (!continuousRef.current || stopRef.current) return
             }
           } catch {
             // The frame is not ready yet.
@@ -127,58 +174,71 @@ export function QrScanner({ onScanned }: QrScannerProps) {
     }
   }
 
+  const actionCount = Number(showCamera) + Number(showUpload)
+
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-xl border border-line bg-ink">
-        <video ref={videoRef} className={cameraOn ? 'h-36 w-full object-cover' : 'hidden'} muted playsInline />
-        {cameraOn ? null : (
-          <div className="flex h-36 flex-col items-center justify-center gap-2 text-muted">
-            <ScanLine size={22} aria-hidden="true" />
-            <p className="px-4 text-center text-xs leading-5">Point the camera at an authenticator QR code.</p>
-          </div>
-        )}
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        {cameraOn ? (
+      {showCamera ? (
+        <div className="overflow-hidden rounded-xl border border-line bg-ink">
+          <video ref={videoRef} className={cameraOn ? 'h-44 w-full object-cover sm:h-52' : 'hidden'} muted playsInline />
+          {cameraOn ? null : (
+            <div className="flex h-44 flex-col items-center justify-center gap-2 text-muted sm:h-52">
+              <ScanLine size={22} aria-hidden="true" />
+              <p className="px-4 text-center text-xs leading-5">Point the camera at an authenticator QR code.</p>
+            </div>
+          )}
+        </div>
+      ) : null}
+      {actionCount > 0 ? (
+        <div className={actionCount > 1 ? 'grid grid-cols-2 gap-2' : 'grid grid-cols-1 gap-2'}>
+          {showCamera ? (
+            cameraOn ? (
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="rounded-xl border border-line px-3 py-2 text-sm text-muted transition duration-200 hover:text-text"
+              >
+                Stop camera
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void startCamera()}
+                className="rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40"
+              >
+                Start camera
+              </button>
+            )
+          ) : null}
+          {showUpload ? (
+            <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40">
+              <ImagePlus size={15} aria-hidden="true" />
+              Upload image
+              <input type="file" accept="image/*" className="sr-only" onChange={(event) => void onImage(event)} />
+            </label>
+          ) : null}
+        </div>
+      ) : null}
+      {showLink ? (
+        <div className="flex gap-2">
+          <input
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            placeholder={linkPlaceholder}
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={linkPlaceholder}
+            className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent/60"
+          />
           <button
             type="button"
-            onClick={stopCamera}
-            className="rounded-xl border border-line px-3 py-2 text-sm text-muted transition duration-200 hover:text-text"
-          >
-            Stop camera
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => void startCamera()}
+            onClick={() => accept(link)}
             className="rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40"
           >
-            Start camera
+            Use
           </button>
-        )}
-        <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40">
-          <ImagePlus size={15} aria-hidden="true" />
-          Upload image
-          <input type="file" accept="image/*" className="sr-only" onChange={(event) => void onImage(event)} />
-        </label>
-      </div>
-      <div className="flex gap-2">
-        <input
-          value={link}
-          onChange={(event) => setLink(event.target.value)}
-          placeholder="otpauth:// link"
-          spellCheck={false}
-          autoComplete="off"
-          className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent/60"
-        />
-        <button
-          type="button"
-          onClick={() => accept(link)}
-          className="rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40"
-        >
-          Use
-        </button>
-      </div>
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs leading-5 text-danger">
           {error}

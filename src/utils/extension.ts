@@ -8,6 +8,10 @@ function extensionRuntime(): ChromeRuntime | undefined {
   return scope.chrome?.runtime
 }
 
+export function isExtensionPage(): boolean {
+  return typeof extensionRuntime()?.getURL === 'function'
+}
+
 export function openDashboard(view?: string): void {
   if (view && typeof localStorage !== 'undefined') localStorage.setItem('securekey.nav', view)
   const runtime = extensionRuntime()
