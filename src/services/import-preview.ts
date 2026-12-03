@@ -1,6 +1,7 @@
 import { classifyMigrationAccounts } from '@/services/google-migration'
 import type { ClassifiedMigrationAccount, MigrationAccount } from '@/services/google-migration'
 import type { ParsedOtpAuth } from '@/services/qr.service'
+import type { AccountRecord, TotpAlgorithm, TotpDigits, TotpPeriod } from '@/types/account'
 
 export type ImportRowStatus = 'valid' | 'duplicate' | 'warning' | 'unsupported' | 'invalid'
 
@@ -14,6 +15,22 @@ export interface ImportPreviewRow {
   selectable: boolean
 }
 
+export interface ImportDraft {
+  id: string
+  accountName: string
+  issuer: string
+  username: string
+  secret: string
+  algorithm: TotpAlgorithm
+  digits: TotpDigits
+  period: TotpPeriod
+}
+
+export interface ImportSaveOutcome {
+  imported: number
+  failed: number
+}
+
 export interface ImportResult {
   detected: number
   valid: number
@@ -22,7 +39,8 @@ export interface ImportResult {
   warnings: number
   unsupported: number
   invalid: number
-  saved: false
+  imported: number
+  failed: number
 }
 
 export function isMigrationCode(value: string): boolean {
@@ -47,12 +65,63 @@ export function previewFromClassified(classified: ClassifiedMigrationAccount[]):
   })
 }
 
+export function prepareMigrationPreview(
+  accounts: MigrationAccount[],
+  existing: Array<{ issuer: string; secret: string }>,
+): { rows: ImportPreviewRow[]; drafts: ImportDraft[] } {
+  const classified = classifyMigrationAccounts(accounts, existing)
+  return { rows: previewFromClassified(classified), drafts: draftsFromClassified(classified) }
+}
+
 export function previewFromMigration(accounts: MigrationAccount[], existing: Array<{ issuer: string; secret: string }>): ImportPreviewRow[] {
-  return previewFromClassified(classifyMigrationAccounts(accounts, existing))
+  return prepareMigrationPreview(accounts, existing).rows
+}
+
+export function prepareOtpPreview(parsed: ParsedOtpAuth): { rows: ImportPreviewRow[]; drafts: ImportDraft[] } {
+  const rows = previewFromOtp(parsed)
+  return {
+    rows,
+    drafts: [
+      {
+        id: rows[0]?.id ?? 'import-0',
+        accountName: parsed.accountName,
+        issuer: parsed.issuer,
+        username: '',
+        secret: parsed.secret,
+        algorithm: parsed.algorithm,
+        digits: parsed.digits,
+        period: parsed.period,
+      },
+    ],
+  }
 }
 
 export function previewFromOtp(parsed: ParsedOtpAuth): ImportPreviewRow[] {
   return [row(0, parsed.issuer, parsed.accountName, '', 'valid', 'Ready to import', true)]
+}
+
+export function takeSelectedDrafts(drafts: ImportDraft[], selected: string[]): ImportDraft[] {
+  const chosen = new Set(selected)
+  return drafts.filter((draft) => chosen.has(draft.id)).map((draft) => ({ ...draft }))
+}
+
+export function wipeDraftSecrets(drafts: ImportDraft[]): void {
+  for (const draft of drafts) draft.secret = ''
+}
+
+export function accountRecordsFromDrafts(drafts: ImportDraft[], ids: string[], createdAt: number, firstPosition: number): AccountRecord[] {
+  return drafts.map((draft, index) => ({
+    id: ids[index] ?? '',
+    accountName: draft.accountName.trim(),
+    issuer: draft.issuer.trim(),
+    username: draft.username.trim(),
+    algorithm: draft.algorithm,
+    digits: draft.digits,
+    period: draft.period,
+    secret: draft.secret,
+    position: firstPosition + index,
+    createdAt,
+  }))
 }
 
 export function defaultSelectedIds(rows: ImportPreviewRow[]): string[] {
@@ -74,7 +143,7 @@ export function toggleRow(rows: ImportPreviewRow[], selected: string[], id: stri
   return selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id]
 }
 
-export function buildImportResult(rows: ImportPreviewRow[], selected: string[]): ImportResult {
+export function buildImportResult(rows: ImportPreviewRow[], selected: string[], outcome: ImportSaveOutcome = { imported: 0, failed: 0 }): ImportResult {
   const chosen = new Set(selected)
   return {
     detected: rows.length,
@@ -84,8 +153,27 @@ export function buildImportResult(rows: ImportPreviewRow[], selected: string[]):
     warnings: rows.filter((item) => item.status === 'warning').length,
     unsupported: rows.filter((item) => item.status === 'unsupported').length,
     invalid: rows.filter((item) => item.status === 'invalid').length,
-    saved: false,
+    imported: outcome.imported,
+    failed: outcome.failed,
   }
+}
+
+function draftsFromClassified(classified: ClassifiedMigrationAccount[]): ImportDraft[] {
+  const drafts: ImportDraft[] = []
+  classified.forEach((item, index) => {
+    if (item.kind !== 'import' && item.kind !== 'potential-duplicate') return
+    drafts.push({
+      id: `import-${index}`,
+      accountName: item.account.accountName,
+      issuer: item.account.issuer,
+      username: item.account.username,
+      secret: item.account.secret,
+      algorithm: item.account.algorithm,
+      digits: item.account.digits,
+      period: item.account.period,
+    })
+  })
+  return drafts
 }
 
 export function formatQrProgress(received: number, expected: number): string {
