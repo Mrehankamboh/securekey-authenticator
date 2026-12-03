@@ -145,6 +145,36 @@ try {
   check('selected drafts become vault records in export order', records.every((account) => recordsApi.isAccountRecord(account)) && records[0].accountName === 'Ben' && records[0].position === -2 && records[1].position === -1)
   const merged = organize.mergeAccounts([records[0]], preview.accountRecordsFromDrafts([chosen[0]], ['id-other'], 11, -3))
   check('an account that is already saved is not added again', merged.duplicates === 1 && merged.accounts.length === 1)
+  const existing = preview.accountRecordsFromDrafts([chosen[0]], ['saved-ben'], 1, 0)
+  const planned = preview.planVaultImport(
+    [
+      { ...chosen[0], id: 'again' },
+      { ...chosen[1], id: 'new-cara' },
+      { ...chosen[1], id: 'bad', secret: 'not-base32' },
+    ],
+    existing,
+    ['plan-1', 'plan-2', 'plan-3'],
+    20,
+  )
+  check(
+    'the vault plan keeps existing accounts and counts skips',
+    planned.imported === 1 &&
+      planned.skippedDuplicates === 1 &&
+      planned.failed === 1 &&
+      planned.accounts.length === 2 &&
+      planned.accounts.some((account) => account.id === 'saved-ben') &&
+      planned.accounts.some((account) => account.accountName === 'Cara') &&
+      !JSON.stringify({ imported: planned.imported, failed: planned.failed, skippedDuplicates: planned.skippedDuplicates }).includes(chosen[0].secret),
+  )
+  const lockedResult = preview.buildImportResult(rows, skipped, { imported: 0, failed: 0, skippedDuplicates: 0, needsUnlock: true })
+  check('a locked save is not reported as imported', lockedResult.imported === 0 && lockedResult.failed === 0)
+  const refreshed = preview.refreshSelectableRows(prepared.rows, prepared.drafts, [{ issuer: 'Example', secret: prepared.drafts[0].secret }])
+  check(
+    'a later vault check marks a saved draft as a duplicate',
+    refreshed.find((row) => row.accountName === 'Ben')?.status === 'duplicate' &&
+      refreshed.find((row) => row.accountName === 'Cara')?.status === 'valid' &&
+      refreshed.filter((row) => row.status === 'unsupported').length === prepared.rows.filter((row) => row.status === 'unsupported').length,
+  )
   preview.wipeDraftSecrets(prepared.drafts)
   preview.wipeDraftSecrets(chosen)
   check('draft secrets are cleared after the save handoff', prepared.drafts.every((draft) => draft.secret === '') && chosen.every((draft) => draft.secret === '') && !JSON.stringify(result).includes(heldSecret))
@@ -162,7 +192,8 @@ try {
   check('dashboard navigation includes Import Accounts', readFileSync(new URL('../src/components/DashboardHome.tsx', import.meta.url), 'utf8').includes('Import Accounts'))
   const appSource = readFileSync(new URL('../src/components/AuthenticatorApp.tsx', import.meta.url), 'utf8')
   check('popup can open the import page', appSource.includes("openDashboard('import')"))
-  check('selected imports go through the existing vault save', appSource.includes('accountRecordsFromDrafts') && appSource.includes('mergeAccounts') && appSource.includes('commit(merged.accounts)'))
+  check('selected imports go through the existing vault save', appSource.includes('planVaultImport') && appSource.includes('commit(plan.accounts)') && appSource.includes('needsUnlock'))
+  check('a locked vault is unlocked before the save continues', importSource.includes("setStage('unlock')") && importSource.includes('Save in vault') && importSource.includes('Back to Dashboard') && importSource.includes('could not be saved') && importSource.includes("setStage('preview')"))
 } finally {
   await server.close()
 }

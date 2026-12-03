@@ -14,9 +14,8 @@ import { LockScreen } from '@/components/LockScreen'
 import { SearchBar } from '@/components/SearchBar'
 import { SettingsPanel } from '@/components/SettingsPanel'
 import { formatAgo, readBackupStamp } from '@/services/backup-stamp'
-import { categoriesOf, filterAccounts, mergeAccounts, moveAccount, nextPosition, sortAccounts } from '@/services/account-organize'
-import { isAccountRecord } from '@/services/account-records'
-import { accountRecordsFromDrafts } from '@/services/import-preview'
+import { categoriesOf, filterAccounts, moveAccount, nextPosition, sortAccounts } from '@/services/account-organize'
+import { planVaultImport } from '@/services/import-preview'
 import type { ImportDraft } from '@/services/import-preview'
 import type { SortMode } from '@/services/account-organize'
 import { fingerprintService } from '@/services/fingerprint.service'
@@ -29,7 +28,7 @@ import { refreshTotpClock } from '@/hooks/totpClock'
 import { VaultError, vaultService } from '@/services/vault.service'
 import type { VaultStatus } from '@/services/vault.service'
 import type { AccountRecord } from '@/types/account'
-import { isExtensionPage, openDashboard } from '@/utils/extension'
+import { openDashboard } from '@/utils/extension'
 import type { AccountFormValues } from '@/utils/validation'
 import { normalizeSecret } from '@/utils/validation'
 
@@ -277,21 +276,51 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   }
 
   async function importSelected(drafts: ImportDraft[]) {
-    const createdAt = Date.now()
-    const firstPosition = nextPosition(accounts) - Math.max(drafts.length - 1, 0)
-    const incoming = accountRecordsFromDrafts(
-      drafts,
-      drafts.map(() => crypto.randomUUID()),
-      createdAt,
-      firstPosition,
-    ).filter(isAccountRecord)
-    const merged = mergeAccounts(accounts, incoming)
-    const imported = merged.accounts.length - accounts.length
-    if (imported > 0) {
-      await commit(merged.accounts)
-      setStatus(imported === 1 ? 'Account saved.' : `${imported} accounts saved.`)
+    const status = await vaultService.status()
+    if (status !== 'unlocked') {
+      return { imported: 0, failed: 0, skippedDuplicates: 0, needsUnlock: true }
     }
-    return { imported, failed: drafts.length - imported }
+    const latest = await vaultService.loadUnlocked(false)
+    if (!latest) return { imported: 0, failed: 0, skippedDuplicates: 0, needsUnlock: true }
+    const plan = planVaultImport(drafts, latest, drafts.map(() => crypto.randomUUID()), Date.now())
+    if (plan.imported > 0) {
+      await commit(plan.accounts)
+      setStatus(plan.imported === 1 ? 'Account saved.' : `${plan.imported} accounts saved.`)
+    }
+    return { imported: plan.imported, failed: plan.failed, skippedDuplicates: plan.skippedDuplicates, needsUnlock: false }
+  }
+
+  async function unlockForImport(password: string): Promise<boolean> {
+    setLockBusy(true)
+    setLockError('')
+    try {
+      const status = await vaultService.status()
+      const rows = status === 'setup' ? await vaultService.createPassword(password) : await vaultService.unlock(password)
+      setAccounts(rows)
+      setGate('unlocked')
+      return true
+    } catch (error) {
+      setLockError(error instanceof VaultError ? error.message : 'The vault could not be opened.')
+      return false
+    } finally {
+      setLockBusy(false)
+    }
+  }
+
+  async function unlockImportWithFingerprint(): Promise<boolean> {
+    setLockBusy(true)
+    setLockError('')
+    try {
+      const rows = await vaultService.unlockWithFingerprint()
+      setAccounts(rows)
+      setGate('unlocked')
+      return true
+    } catch (error) {
+      setLockError(error instanceof VaultError ? error.message : 'Fingerprint unlock could not open the vault. Use your master password.')
+      return false
+    } finally {
+      setLockBusy(false)
+    }
   }
 
   async function saveAccount(values: AccountFormValues) {
@@ -449,12 +478,33 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       <p role="alert" className="text-xs leading-5 text-danger">
         {loadError} Forgetting the master password cannot be bypassed.
       </p>
+    ) : surface === 'dashboard' && view === 'import' ? (
+      <Suspense fallback={<p className="text-sm text-muted">Loading import…</p>}>
+        <ImportAccounts
+          existing={accounts.map((account) => ({ issuer: account.issuer, secret: account.secret }))}
+          locked={gate !== 'unlocked'}
+          unlockMode={gate === 'setup' ? 'setup' : 'unlock'}
+          unlockBusy={lockBusy}
+          unlockError={lockError}
+          migrationCount={migrationCount}
+          fingerprint={gate !== 'unlocked' && fingerprintOn}
+          onUnlock={unlockForImport}
+          onFingerprint={() => unlockImportWithFingerprint()}
+          onManual={() => setModal({ mode: 'add', method: 'manual' })}
+          onImport={importSelected}
+          onDashboard={() => {
+            setView('home')
+            setScreen({ name: 'list' })
+            setQuery('')
+          }}
+          onViewImported={() => {
+            setView('home')
+            setScreen({ name: 'list' })
+            setQuery('')
+          }}
+        />
+      </Suspense>
     ) : gate === 'setup' || gate === 'locked' ? (
-      surface === 'dashboard' && view === 'import' && !isExtensionPage() ? (
-        <Suspense fallback={<p className="text-sm text-muted">Loading import…</p>}>
-          <ImportAccounts existing={[]} onManual={() => setModal({ mode: 'add', method: 'manual' })} onImport={importSelected} />
-        </Suspense>
-      ) : (
       <LockScreen
         mode={gate === 'setup' ? 'setup' : 'unlock'}
         busy={lockBusy}
@@ -464,7 +514,6 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
         onFingerprint={() => void submitFingerprint()}
         onSubmit={(password) => void submitPassword(password)}
       />
-      )
     ) : surface === 'dashboard' && (view === 'settings' || view === 'backup') ? (
       gate === 'unlocked' ? (
         <SettingsPanel
@@ -485,14 +534,6 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       <LoginAssistant surface="dashboard" accounts={accounts} enabled={assistReady} />
     ) : surface === 'dashboard' && view === 'about' ? (
       <AboutPanel />
-    ) : surface === 'dashboard' && view === 'import' ? (
-      <Suspense fallback={<p className="text-sm text-muted">Loading import…</p>}>
-        <ImportAccounts
-          existing={accounts.map((account) => ({ issuer: account.issuer, secret: account.secret }))}
-          onManual={() => setModal({ mode: 'add', method: 'manual' })}
-          onImport={importSelected}
-        />
-      </Suspense>
     ) : screen.name === 'details' && selected ? (
       <AccountDetails
         account={selected}
