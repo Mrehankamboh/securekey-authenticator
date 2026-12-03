@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "node scripts/phase2-checks.mjs && node scripts/phase3-checks.mjs && node scripts/phase4-checks.mjs && node scripts/phase5-checks.mjs && node scripts/phase6-checks.mjs && node scripts/phase7-checks.mjs && node scripts/phase8-checks.mjs",
+    "test": "node scripts/phase2-checks.mjs && node scripts/phase3-checks.mjs && node scripts/phase4-checks.mjs && node scripts/phase5-checks.mjs && node scripts/phase6-checks.mjs && node scripts/phase7-checks.mjs && node scripts/phase8-checks.mjs && node scripts/phase9-checks.mjs",
     "build": "tsc --noEmit && vite build && node scripts/verify-dist.mjs",
     "preview": "vite preview"
   },
