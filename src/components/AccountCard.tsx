@@ -48,10 +48,10 @@ function AccountCardView({
             <span className="block truncate text-[11px] text-muted">{accountLabel(account)}</span>
           </span>
           <CountdownRing period={account.period} orb small />
-          <span className="shrink-0">
-            <OtpCodeBlock account={account} grouped={grouped} hero copy={false} compact />
-          </span>
         </button>
+        <span className="shrink-0">
+          <OtpCodeBlock account={account} grouped={grouped} hero compact />
+        </span>
         {onToggleFavorite ? (
           <button
             type="button"
