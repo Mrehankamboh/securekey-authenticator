@@ -75,6 +75,11 @@ try {
     'content script source stays free of secrets and shared chunks',
     !content.includes('assistant-messages') && !content.includes('otplib') && !content.includes('vault.service'),
   )
+  const worker = readFileSync(join(root, 'src/background/service-worker.ts'), 'utf8')
+  check(
+    'the toolbar opens a rounded frame and the page script does not',
+    worker.includes('securekey-popup-frame') && worker.includes('border-radius:24px') && !content.includes('securekey-popup-frame'),
+  )
 } finally {
   await server.close()
 }

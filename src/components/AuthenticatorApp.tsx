@@ -1,4 +1,4 @@
-import { ChevronDown, Cloud, Lock, Pencil, Plus, Settings } from 'lucide-react'
+import { ArrowDownToLine, ChevronDown, Cloud, Lock, Pencil, Plus, Settings } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AccountCard } from '@/components/AccountCard'
@@ -700,8 +700,9 @@ function PopupFrame({
   showDock: boolean
 }) {
   return (
-    <div className="surface-bg flex h-full flex-col text-text">
-      <header className="flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
+    <div className="popup-stage text-text">
+      <div className="popup-window">
+      <header className="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2">
         <div className="flex items-center gap-2.5">
           <BrandMark />
           <div className="leading-tight">
@@ -730,32 +731,29 @@ function PopupFrame({
       </header>
       <div className="scroll-pane min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">{children}</div>
       {showDock ? (
-        <footer className="space-y-2 border-t border-white/5 px-3 py-2.5">
-          <button type="button" onClick={onImport} className="w-full rounded-full border border-line px-3 py-2 text-xs font-semibold text-muted hover:text-text">
-            Import accounts
-          </button>
-          <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2">
-          <button type="button" aria-pressed={editMode} onClick={onToggleEdit} className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-text">
+        <div className="popup-dock">
+          <button type="button" aria-pressed={editMode} onClick={onToggleEdit} className="inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[11px] font-semibold text-muted hover:bg-white/5 hover:text-text">
             <Pencil size={13} aria-hidden="true" />
             Edit
           </button>
-          <button type="button" onClick={onAdd} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-2 text-xs font-semibold text-white">
+          <button type="button" onClick={onAdd} className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-2 text-xs font-semibold text-white">
             <Plus size={14} aria-hidden="true" />
             Add New Account
           </button>
-          <button type="button" aria-label="Backup" onClick={onBackup} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text">
+          <button type="button" aria-label="Import accounts" onClick={onImport} className="grid size-8 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-text">
+            <ArrowDownToLine size={14} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Backup" onClick={onBackup} className="grid size-8 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-text">
             <Cloud size={14} aria-hidden="true" />
           </button>
           {onLock ? (
-            <button type="button" aria-label="Lock" onClick={onLock} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text">
+            <button type="button" aria-label="Lock" onClick={onLock} className="grid size-8 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-text">
               <Lock size={14} aria-hidden="true" />
             </button>
-          ) : (
-            <span />
-          )}
-          </div>
-        </footer>
+          ) : null}
+        </div>
       ) : null}
+      </div>
     </div>
   )
 }

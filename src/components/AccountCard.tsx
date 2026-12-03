@@ -68,7 +68,7 @@ function AccountCardView({
   }
 
   return (
-    <article className="rounded-2xl border border-line bg-[#10182a]/90 px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
+    <article className="rounded-[1.2rem] border border-white/10 bg-[#121a2f] px-3 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_10px_24px_rgba(0,0,0,0.16)]">
       <button type="button" onClick={() => onOpen(account.id)} className="flex w-full items-center gap-2.5 text-left">
         {onSelect ? (
           <input
