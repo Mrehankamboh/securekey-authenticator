@@ -1,4 +1,5 @@
 import {
+  ArrowDownToLine,
   Cloud,
   Info,
   LayoutDashboard,
@@ -26,7 +27,7 @@ import type { SortMode } from '@/services/account-organize'
 import type { AppSettings } from '@/services/settings.service'
 import type { AccountRecord } from '@/types/account'
 
-export type DashboardView = 'home' | 'assistant' | 'backup' | 'settings' | 'about'
+export type DashboardView = 'home' | 'assistant' | 'backup' | 'settings' | 'about' | 'import'
 
 interface DashboardHomeProps {
   view: DashboardView
@@ -270,10 +271,11 @@ function Sidebar({
 }) {
   return (
     <aside className="flex h-full flex-col overflow-hidden border-b border-white/5 px-3 py-4 md:border-r md:border-b-0">
-      <nav className="space-y-1" aria-label="Dashboard">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto" aria-label="Dashboard">
         <NavButton active={view === 'home'} icon={<LayoutDashboard size={16} />} label="Dashboard" onClick={() => onView('home')} />
         <NavButton icon={<UserRound size={16} />} label="Add Account" onClick={onAdd} />
         <NavButton icon={<QrCode size={16} />} label="QR Scanner" onClick={onScan} />
+        <NavButton active={view === 'import'} icon={<ArrowDownToLine size={16} />} label="Import Accounts" onClick={() => onView('import')} />
         <NavButton active={view === 'assistant'} icon={<Zap size={16} />} label="Login Assistant" onClick={() => onView('assistant')} />
         <NavButton active={view === 'backup'} icon={<Cloud size={16} />} label="Backup & Restore" onClick={() => onView('backup')} />
         <NavButton active={view === 'settings'} icon={<Settings size={16} />} label="Settings" onClick={() => onView('settings')} />

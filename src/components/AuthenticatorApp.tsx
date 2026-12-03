@@ -5,6 +5,7 @@ import { AccountCard } from '@/components/AccountCard'
 import { LoginAssistant } from '@/components/LoginAssistant'
 import { AccountDetails } from '@/components/AccountDetails'
 const AddAccountModal = lazy(() => import('@/components/AddAccountModal').then((module) => ({ default: module.AddAccountModal })))
+const ImportAccounts = lazy(() => import('@/components/ImportAccounts').then((module) => ({ default: module.ImportAccounts })))
 import { BrandMark } from '@/components/BrandMark'
 import { DashboardFrame } from '@/components/DashboardHome'
 import type { DashboardView } from '@/components/DashboardHome'
@@ -25,7 +26,7 @@ import { refreshTotpClock } from '@/hooks/totpClock'
 import { VaultError, vaultService } from '@/services/vault.service'
 import type { VaultStatus } from '@/services/vault.service'
 import type { AccountRecord } from '@/types/account'
-import { openDashboard } from '@/utils/extension'
+import { isExtensionPage, openDashboard } from '@/utils/extension'
 import type { AccountFormValues } from '@/utils/validation'
 import { normalizeSecret } from '@/utils/validation'
 
@@ -158,7 +159,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
     const saved = localStorage.getItem('securekey.assist.ready')
     if (saved === '0') setAssistReady(false)
     const nav = localStorage.getItem('securekey.nav')
-    if (nav === 'backup' || nav === 'settings' || nav === 'assistant' || nav === 'about' || nav === 'home') {
+    if (nav === 'backup' || nav === 'settings' || nav === 'assistant' || nav === 'about' || nav === 'home' || nav === 'import') {
       setView(nav)
       localStorage.removeItem('securekey.nav')
     }
@@ -428,6 +429,11 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
         {loadError} Forgetting the master password cannot be bypassed.
       </p>
     ) : gate === 'setup' || gate === 'locked' ? (
+      surface === 'dashboard' && view === 'import' && !isExtensionPage() ? (
+        <Suspense fallback={<p className="text-sm text-muted">Loading import…</p>}>
+          <ImportAccounts existing={[]} onManual={() => setModal({ mode: 'add', method: 'manual' })} />
+        </Suspense>
+      ) : (
       <LockScreen
         mode={gate === 'setup' ? 'setup' : 'unlock'}
         busy={lockBusy}
@@ -437,6 +443,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
         onFingerprint={() => void submitFingerprint()}
         onSubmit={(password) => void submitPassword(password)}
       />
+      )
     ) : surface === 'dashboard' && (view === 'settings' || view === 'backup') ? (
       gate === 'unlocked' ? (
         <SettingsPanel
@@ -457,6 +464,13 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       <LoginAssistant surface="dashboard" accounts={accounts} enabled={assistReady} />
     ) : surface === 'dashboard' && view === 'about' ? (
       <AboutPanel />
+    ) : surface === 'dashboard' && view === 'import' ? (
+      <Suspense fallback={<p className="text-sm text-muted">Loading import…</p>}>
+        <ImportAccounts
+          existing={accounts.map((account) => ({ issuer: account.issuer, secret: account.secret }))}
+          onManual={() => setModal({ mode: 'add', method: 'manual' })}
+        />
+      </Suspense>
     ) : screen.name === 'details' && selected ? (
       <AccountDetails
         account={selected}
@@ -480,6 +494,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           unlocked={unlocked}
           onOpenDashboard={() => openDashboard()}
           onBackup={() => openDashboard('backup')}
+          onImport={() => openDashboard('import')}
           onAdd={() => setModal({ mode: 'add', method: 'manual' })}
           onLock={unlocked ? () => void lockExtension() : undefined}
           editMode={editMode}
@@ -568,6 +583,7 @@ function PopupFrame({
   unlocked,
   onOpenDashboard,
   onBackup,
+  onImport,
   onAdd,
   onLock,
   editMode,
@@ -578,6 +594,7 @@ function PopupFrame({
   unlocked: boolean
   onOpenDashboard: () => void
   onBackup: () => void
+  onImport: () => void
   onAdd: () => void
   onLock?: () => void
   editMode: boolean
@@ -615,7 +632,11 @@ function PopupFrame({
       </header>
       <div className="scroll-pane min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">{children}</div>
       {showDock ? (
-        <footer className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2 border-t border-white/5 px-3 py-2.5">
+        <footer className="space-y-2 border-t border-white/5 px-3 py-2.5">
+          <button type="button" onClick={onImport} className="w-full rounded-full border border-line px-3 py-2 text-xs font-semibold text-muted hover:text-text">
+            Import accounts
+          </button>
+          <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2">
           <button type="button" aria-pressed={editMode} onClick={onToggleEdit} className="inline-flex items-center gap-1 text-[11px] font-semibold text-muted hover:text-text">
             <Pencil size={13} aria-hidden="true" />
             Edit
@@ -634,6 +655,7 @@ function PopupFrame({
           ) : (
             <span />
           )}
+          </div>
         </footer>
       ) : null}
     </div>
