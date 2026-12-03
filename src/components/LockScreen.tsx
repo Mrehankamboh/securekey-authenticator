@@ -8,6 +8,8 @@ interface LockScreenProps {
   busy: boolean
   error: string
   migrationCount: number
+  /** Why the lock screen is in the way, such as an add form waiting for unlock. */
+  notice?: string
   fingerprint?: boolean
   onFingerprint?: () => void
   onSubmit: (password: string) => void
@@ -16,7 +18,7 @@ interface LockScreenProps {
 const fieldClass =
   'w-full rounded-2xl border border-line bg-ink/80 px-3.5 py-2.5 text-sm shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] outline-none focus:border-accent/60'
 
-export function LockScreen({ mode, busy, error, migrationCount, fingerprint = false, onFingerprint, onSubmit }: LockScreenProps) {
+export function LockScreen({ mode, busy, error, migrationCount, notice, fingerprint = false, onFingerprint, onSubmit }: LockScreenProps) {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [localError, setLocalError] = useState('')
@@ -72,6 +74,11 @@ export function LockScreen({ mode, busy, error, migrationCount, fingerprint = fa
           <Fingerprint size={16} aria-hidden="true" />
           {busy ? 'Waiting for your fingerprint…' : 'Unlock with fingerprint'}
         </button>
+      ) : null}
+      {notice ? (
+        <p role="status" className="rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs leading-5">
+          {notice}
+        </p>
       ) : null}
       {mode === 'setup' && migrationCount > 0 ? (
         <p className="rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs leading-5">

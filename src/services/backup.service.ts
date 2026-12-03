@@ -1,4 +1,4 @@
-import { copyAccount, isAccountRecord } from '@/services/account-records'
+import { copyAccount, isSavedAccountRecord } from '@/services/account-records'
 import { wipe, base64ToBytes, bytesToBase64 } from '@/services/bytes'
 import { PBKDF2_ITERATIONS } from '@/services/crypto-params'
 import { DecryptionError, encryptionService } from '@/services/encryption.service'
@@ -154,7 +154,7 @@ function decodeBackupAccounts(payload: Uint8Array): AccountRecord[] {
     throw new BackupError('The backup file is damaged.')
   }
   return parsed.accounts.map((item) => {
-    if (!isAccountRecord(item)) throw new BackupError('The backup file is damaged.')
+    if (!isSavedAccountRecord(item)) throw new BackupError('The backup file is damaged.')
     return copyAccount(item)
   })
 }

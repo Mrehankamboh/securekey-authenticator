@@ -45,6 +45,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   const [query, setQuery] = useState('')
   const [screen, setScreen] = useState<Screen>({ name: 'list' })
   const [modal, setModal] = useState<ModalState>(null)
+  const [pendingAdd, setPendingAdd] = useState<'manual' | 'scan' | null>(null)
   const [status, setStatus] = useState('')
   const [gate, setGate] = useState<Gate>('loading')
   const [loadError, setLoadError] = useState('')
@@ -235,6 +236,33 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       setAccounts(rows.length ? rows : previous)
       throw error instanceof Error ? error : new Error('Accounts could not be saved.')
     }
+  }
+
+  /**
+   * A locked vault cannot save. Opening the add form there used to let someone
+   * type a secret that was then dropped without a word. Unlock first instead,
+   * and open the form once the vault is open.
+   */
+  function openAdd(method: 'manual' | 'scan') {
+    if (gate === 'unlocked') {
+      setModal({ mode: 'add', method })
+      return
+    }
+    setPendingAdd(method)
+    setView('home')
+    setScreen({ name: 'list' })
+  }
+
+  // Open a waiting add form as soon as the vault is open, however it was unlocked.
+  useEffect(() => {
+    if (gate !== 'unlocked' || !pendingAdd) return
+    setModal({ mode: 'add', method: pendingAdd })
+    setPendingAdd(null)
+  }, [gate, pendingAdd])
+
+  function changeView(next: DashboardView) {
+    setPendingAdd(null)
+    setView(next)
   }
 
   async function submitPassword(password: string) {
@@ -490,7 +518,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           fingerprint={gate !== 'unlocked' && fingerprintOn}
           onUnlock={unlockForImport}
           onFingerprint={() => unlockImportWithFingerprint()}
-          onManual={() => setModal({ mode: 'add', method: 'manual' })}
+          onManual={() => openAdd('manual')}
           onImport={importSelected}
           onDashboard={() => {
             setView('home')
@@ -510,6 +538,13 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
         busy={lockBusy}
         error={lockError}
         migrationCount={migrationCount}
+        notice={
+          pendingAdd
+            ? gate === 'setup'
+              ? 'Create the master password first. The add-account form opens after that.'
+              : 'Unlock SecureKey first. The add-account form opens after that.'
+            : undefined
+        }
         fingerprint={gate === 'locked' && fingerprintOn}
         onFingerprint={() => void submitFingerprint()}
         onSubmit={(password) => void submitPassword(password)}
@@ -558,7 +593,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           onOpenDashboard={() => openDashboard()}
           onBackup={() => openDashboard('backup')}
           onImport={() => openDashboard('import')}
-          onAdd={() => setModal({ mode: 'add', method: 'manual' })}
+          onAdd={() => openAdd('manual')}
           onLock={unlocked ? () => void lockExtension() : undefined}
           editMode={editMode}
           onToggleEdit={() => {
@@ -572,7 +607,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       ) : (
         <DashboardFrame
           view={view}
-          onView={setView}
+          onView={changeView}
           unlocked={unlocked}
           onLock={unlocked ? () => void lockExtension() : undefined}
           onRefresh={unlocked ? refreshVault : undefined}
@@ -596,8 +631,8 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           }}
           onOpen={openAccount}
           onToggleFavorite={toggleFavorite}
-          onAdd={() => setModal({ mode: 'add', method: 'manual' })}
-          onScan={() => setModal({ mode: 'add', method: 'scan' })}
+          onAdd={() => openAdd('manual')}
+          onScan={() => openAdd('scan')}
           onSelect={toggleSelect}
           selectedIds={selectedIds}
           selecting={selecting}
