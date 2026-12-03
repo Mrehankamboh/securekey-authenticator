@@ -1,6 +1,7 @@
 import { ArrowDownToLine, Camera, ImagePlus, Keyboard, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { LockScreen } from '@/components/LockScreen'
 import { QrScanner } from '@/components/QrScanner'
 import { createAuthenticatorImportSession } from '@/services/authenticator-import-session'
 import type { AuthenticatorImportSession } from '@/services/authenticator-import-session'
@@ -13,6 +14,7 @@ import {
   isMigrationCode,
   prepareMigrationPreview,
   prepareOtpPreview,
+  refreshSelectableRows,
   selectAllValid,
   sessionStatusLabel,
   skipDuplicateSelection,
@@ -23,7 +25,7 @@ import {
 import type { ImportDraft, ImportPreviewRow, ImportResult, ImportRowStatus } from '@/services/import-preview'
 import { QrParseError, qrService } from '@/services/qr.service'
 
-type Stage = 'choose' | 'google' | 'totp' | 'upload' | 'preview' | 'result'
+type Stage = 'choose' | 'google' | 'totp' | 'upload' | 'preview' | 'confirm' | 'unlock' | 'result'
 type ScanMethod = 'google' | 'totp' | 'upload'
 
 const GOOGLE_STEPS = [
@@ -44,16 +46,38 @@ const SECURITY_NOTES = [
 
 export function ImportAccounts({
   existing,
+  locked,
+  unlockMode,
+  unlockBusy,
+  unlockError,
+  migrationCount,
+  fingerprint,
+  onUnlock,
+  onFingerprint,
   onManual,
   onImport,
+  onDashboard,
+  onViewImported,
 }: {
   existing: Array<{ issuer: string; secret: string }>
+  locked: boolean
+  unlockMode: 'setup' | 'unlock'
+  unlockBusy: boolean
+  unlockError: string
+  migrationCount: number
+  fingerprint: boolean
+  onUnlock: (password: string) => Promise<boolean>
+  onFingerprint: () => Promise<boolean>
   onManual: () => void
-  onImport: (drafts: ImportDraft[]) => Promise<{ imported: number; failed: number }>
+  onImport: (drafts: ImportDraft[]) => Promise<{ imported: number; failed: number; skippedDuplicates: number; needsUnlock: boolean }>
+  onDashboard: () => void
+  onViewImported: () => void
 }) {
   const sessionRef = useRef(createAuthenticatorImportSession())
   const existingRef = useRef(existing)
   const draftsRef = useRef<ImportDraft[]>([])
+  const confirmedRef = useRef(false)
+  const saveOnceRef = useRef(false)
   const [stage, setStage] = useState<Stage>('choose')
   const [progress, setProgress] = useState(() => sessionRef.current.snapshot())
   const [rows, setRows] = useState<ImportPreviewRow[]>([])
@@ -65,6 +89,18 @@ export function ImportAccounts({
   const [saving, setSaving] = useState(false)
 
   existingRef.current = existing
+  const existingKey = existing.map((item) => `${item.issuer}\n${item.secret}`).join('\u0000')
+
+  useEffect(() => {
+    if (stage !== 'preview' && stage !== 'confirm') return
+    const drafts = draftsRef.current
+    if (drafts.length === 0) return
+    const next = refreshSelectableRows(rows, drafts, existingRef.current)
+    const changed = next.some((row, index) => row.status !== rows[index]?.status || row.selectable !== rows[index]?.selectable)
+    if (!changed) return
+    setRows(next)
+    setSelected((current) => current.filter((id) => next.some((row) => row.id === id && row.selectable)))
+  }, [existingKey, rows, stage])
 
   function dropDrafts() {
     wipeDraftSecrets(draftsRef.current)
@@ -153,6 +189,8 @@ export function ImportAccounts({
     setNotice('')
     setCameraOn(false)
     setSaving(false)
+    confirmedRef.current = false
+    saveOnceRef.current = false
     setStage('choose')
   }
 
@@ -165,13 +203,40 @@ export function ImportAccounts({
     setStage('google')
   }
 
-  async function confirmImport() {
+  function askToSave() {
     if (saving) return
+    if (locked) {
+      setStage('unlock')
+      return
+    }
+    confirmedRef.current = false
+    setStage('confirm')
+  }
+
+  async function finishUnlock(ok: boolean) {
+    if (!ok) return
+    if (confirmedRef.current) await saveConfirmed(true)
+    else setStage('confirm')
+  }
+
+  async function saveConfirmed(unlockedNow = false) {
+    if (saving || saveOnceRef.current) return
+    confirmedRef.current = true
+    if (locked && !unlockedNow) {
+      setStage('unlock')
+      return
+    }
     const chosen = takeSelectedDrafts(draftsRef.current, selected)
+    saveOnceRef.current = true
     setSaving(true)
     setNotice('')
     try {
       const outcome = await onImport(chosen)
+      if (outcome.needsUnlock) {
+        saveOnceRef.current = false
+        setStage('unlock')
+        return
+      }
       const next = buildImportResult(rows, selected, outcome)
       dropDrafts()
       wipeDraftSecrets(chosen)
@@ -181,7 +246,9 @@ export function ImportAccounts({
       sessionRef.current.clear()
       setStage('result')
     } catch (error) {
+      saveOnceRef.current = false
       setNotice(error instanceof Error && error.name === 'VaultError' ? error.message : 'The selected accounts could not be saved.')
+      setStage('preview')
     } finally {
       setSaving(false)
     }
@@ -294,15 +361,54 @@ export function ImportAccounts({
           onSelectAll={() => setSelected(selectAllValid(rows))}
           onClear={() => setSelected([])}
           onSkip={() => setSelected((current) => skipDuplicateSelection(rows, current))}
-          onConfirm={() => void confirmImport()}
+          onConfirm={askToSave}
           onCancel={cancel}
           saving={saving}
           notice={notice}
         />
       ) : null}
 
+      {stage === 'confirm' ? (
+        <section className="space-y-3 rounded-2xl border border-line bg-[#10182a] p-4">
+          <h2 className="text-sm font-semibold">Confirm import</h2>
+          <p className="text-sm leading-6 text-muted">
+            Save {selectedCount} selected {selectedCount === 1 ? 'account' : 'accounts'} in the encrypted vault? Accounts already in SecureKey stay in place. Nothing is written until you confirm.
+          </p>
+          <ActionRow>
+            <button type="button" onClick={() => void saveConfirmed()} disabled={saving || selectedCount === 0} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              {saving ? 'Saving…' : 'Save in vault'}
+            </button>
+            <button type="button" onClick={() => setStage('preview')} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+              Back
+            </button>
+          </ActionRow>
+        </section>
+      ) : null}
+
+      {stage === 'unlock' ? (
+        <section className="space-y-3">
+          <p className="text-sm leading-6 text-muted">The vault is locked. Unlock it to save the selected accounts. The import continues after the vault opens.</p>
+          <LockScreen
+            mode={unlockMode}
+            busy={unlockBusy}
+            error={unlockError}
+            migrationCount={migrationCount}
+            fingerprint={fingerprint}
+            onFingerprint={() => {
+              void onFingerprint().then((ok) => finishUnlock(ok))
+            }}
+            onSubmit={(password) => {
+              void onUnlock(password).then((ok) => finishUnlock(ok))
+            }}
+          />
+          <button type="button" onClick={cancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+            Cancel import
+          </button>
+        </section>
+      ) : null}
+
       {stage === 'result' && result ? (
-        <ResultPanel result={result} onDone={cancel} />
+        <ResultPanel result={result} onDashboard={onDashboard} onViewImported={onViewImported} onAgain={cancel} />
       ) : null}
     </div>
   )
@@ -456,17 +562,25 @@ function PreviewPanel({
   )
 }
 
-function ResultPanel({ result, onDone }: { result: ImportResult; onDone: () => void }) {
+function ResultPanel({
+  result,
+  onDashboard,
+  onViewImported,
+  onAgain,
+}: {
+  result: ImportResult
+  onDashboard: () => void
+  onViewImported: () => void
+  onAgain: () => void
+}) {
   const lines = [
     ['Total accounts detected', result.detected],
-    ['Valid accounts', result.valid],
-    ['Selected accounts', result.selected],
-    ['Duplicate accounts', result.duplicates],
+    ['Successfully imported', result.imported],
+    ['Skipped duplicates', result.duplicates],
     ['Duplicate warnings', result.warnings],
     ['Unsupported accounts', result.unsupported],
     ['Invalid accounts', result.invalid],
-    ['Imported accounts', result.imported],
-    ['Failed accounts', result.failed],
+    ['Failed saves', result.failed],
   ] as const
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-[#10182a] p-4" role="status">
@@ -483,9 +597,17 @@ function ResultPanel({ result, onDone }: { result: ImportResult; onDone: () => v
         {result.imported === 1 ? '1 account was saved on this device.' : result.imported > 1 ? `${result.imported} accounts were saved on this device.` : 'No accounts were saved.'}
       </p>
       {result.failed > 0 ? <p role="alert" className="text-sm leading-6 text-danger">{result.failed === 1 ? '1 selected account could not be saved.' : `${result.failed} selected accounts could not be saved.`}</p> : null}
-      <button type="button" onClick={onDone} className="rounded-full border border-line px-4 py-2 text-sm font-medium">
-        Back to import methods
-      </button>
+      <ActionRow>
+        <button type="button" onClick={onDashboard} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white">
+          Back to Dashboard
+        </button>
+        <button type="button" onClick={onViewImported} className="rounded-full border border-line px-4 py-2 text-sm font-medium">
+          View Imported Accounts
+        </button>
+        <button type="button" onClick={onAgain} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+          Start Another Import
+        </button>
+      </ActionRow>
     </section>
   )
 }
