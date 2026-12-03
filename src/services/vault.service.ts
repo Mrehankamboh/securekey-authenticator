@@ -1,4 +1,4 @@
-import { copyAccount, isAccountRecord } from '@/services/account-records'
+import { copyAccount, isSavedAccountRecord } from '@/services/account-records'
 import { wipe } from '@/services/bytes'
 import { checkPassword } from '@/utils/password'
 import { devAccountStore } from '@/services/dev-account.storage'
@@ -223,7 +223,7 @@ function decodeAccounts(payload: Uint8Array): AccountRecord[] {
     throw new VaultError('The encrypted vault could not be read.')
   }
   return document.accounts.map((item) => {
-    if (!isAccountRecord(item)) throw new VaultError('The encrypted vault could not be read.')
+    if (!isSavedAccountRecord(item)) throw new VaultError('The encrypted vault could not be read.')
     return copyAccount(item)
   })
 }

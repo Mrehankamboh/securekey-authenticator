@@ -16,6 +16,7 @@ The pictures below are the real popup and dashboard, shown with sample accounts 
 
 - Master password with AES-256-GCM encryption and PBKDF2-SHA256 (600,000 iterations).
 - Manual account entry and authenticator QR import.
+- Google Authenticator export import from **Import Accounts**, including exports split across several QR codes. Every account is reviewed before anything is saved.
 - TOTP codes for SHA-1, SHA-256, and SHA-512, with 6 or 8 digits and a 30 or 60 second period.
 - Countdown, copy, search, groups, favorites, sort, and reorder.
 - Encrypted backup and restore with a separate backup password. Downloading a backup asks for the master password again.
@@ -39,7 +40,7 @@ On the next visit the vault is locked. Type the master password to unlock. While
 Open **Add New Account** from the popup or the dashboard.
 
 - **Type the secret.** Enter the account name, the issuer, and the Base32 secret from the site’s authenticator setup. Optional fields are the username, website host, group, digits (6 or 8), and period (30 or 60 seconds). The form rejects an empty name, a secret that is not valid Base32, and text longer than 200 characters.
-- **Scan a QR code.** Choose the scan path and point the camera at the site’s authenticator QR, or pick an image. Decoding happens on this device. HOTP codes and Google’s migration QR are not accepted.
+- **Scan a QR code.** Choose the scan path and point the camera at the site’s authenticator QR, or pick an image. Decoding happens on this device. HOTP codes are not accepted. A Google Authenticator export goes through **Import Accounts** instead.
 
 Saving encrypts the whole account list again with a new initialization vector and writes it to `chrome.storage.local`. The secret is not written to the page, to a log, or to a server.
 
@@ -172,4 +173,4 @@ Clipboard access is optional and is requested only when the user turns on cleari
 - `www.example.com` does not match `example.com` unless that exact host is saved.
 - QR images and camera frames are decoded on the device with jsQR.
 - The login assistant does not fill plain http sites, except on this computer (localhost).
-- HOTP and Google migration QR codes are not supported.
+- HOTP accounts are not supported, including HOTP accounts inside a Google Authenticator export.
