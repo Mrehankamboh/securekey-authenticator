@@ -1,4 +1,4 @@
-import { copyAccount, isAccountRecord } from '@/services/account-records'
+import { copyAccount, isSavedAccountRecord } from '@/services/account-records'
 import type { AccountRecord } from '@/types/account'
 
 /**
@@ -39,7 +39,7 @@ export function readDevVault(value: unknown): AccountRecord[] {
   if (!isRecord(document)) return []
   if (document.storage !== 'development-only' || document.encrypted !== false) return []
   if (!Array.isArray(document.accounts)) return []
-  return document.accounts.filter(isAccountRecord)
+  return document.accounts.filter(isSavedAccountRecord)
 }
 
 export const devAccountStore = {
