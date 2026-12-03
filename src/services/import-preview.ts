@@ -1,3 +1,5 @@
+import { mergeAccounts, nextPosition } from '@/services/account-organize'
+import { isAccountRecord } from '@/services/account-records'
 import { classifyMigrationAccounts } from '@/services/google-migration'
 import type { ClassifiedMigrationAccount, MigrationAccount } from '@/services/google-migration'
 import type { ParsedOtpAuth } from '@/services/qr.service'
@@ -29,6 +31,15 @@ export interface ImportDraft {
 export interface ImportSaveOutcome {
   imported: number
   failed: number
+  skippedDuplicates: number
+  needsUnlock: boolean
+}
+
+export interface VaultImportPlan {
+  accounts: AccountRecord[]
+  imported: number
+  failed: number
+  skippedDuplicates: number
 }
 
 export interface ImportResult {
@@ -62,6 +73,35 @@ export function previewFromClassified(classified: ClassifiedMigrationAccount[]):
       return row(index, item.issuer, item.accountName, '', 'unsupported', item.reason, false)
     }
     return row(index, item.issuer, item.accountName, '', 'invalid', item.reason, false)
+  })
+}
+
+export function refreshSelectableRows(
+  rows: ImportPreviewRow[],
+  drafts: ImportDraft[],
+  existing: Array<{ issuer: string; secret: string }>,
+): ImportPreviewRow[] {
+  if (drafts.length === 0 || drafts.some((draft) => draft.secret === '')) return rows
+  const reviewed = previewFromClassified(
+    classifyMigrationAccounts(
+      drafts.map((draft) => ({
+        status: 'ready',
+        accountName: draft.accountName,
+        issuer: draft.issuer,
+        username: '',
+        secret: draft.secret,
+        algorithm: draft.algorithm,
+        digits: draft.digits,
+        period: 30,
+      })),
+      existing,
+    ),
+  )
+  const updates = new Map(drafts.map((draft, index) => [draft.id, reviewed[index]]))
+  return rows.map((row) => {
+    const next = updates.get(row.id)
+    if (!next) return row
+    return { ...row, status: next.status, detail: next.detail, selectable: next.selectable }
   })
 }
 
@@ -143,13 +183,27 @@ export function toggleRow(rows: ImportPreviewRow[], selected: string[], id: stri
   return selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id]
 }
 
-export function buildImportResult(rows: ImportPreviewRow[], selected: string[], outcome: ImportSaveOutcome = { imported: 0, failed: 0 }): ImportResult {
+export function planVaultImport(drafts: ImportDraft[], existing: AccountRecord[], ids: string[], createdAt: number): VaultImportPlan {
+  const records = accountRecordsFromDrafts(drafts, ids, createdAt, 0).filter(isAccountRecord)
+  const firstPosition = nextPosition(existing) - Math.max(records.length - 1, 0)
+  const positioned = records.map((account, index) => ({ ...account, position: firstPosition + index, createdAt }))
+  const merged = mergeAccounts(existing, positioned)
+  const imported = merged.accounts.length - existing.length
+  return {
+    accounts: merged.accounts,
+    imported,
+    failed: drafts.length - imported - merged.duplicates,
+    skippedDuplicates: merged.duplicates,
+  }
+}
+
+export function buildImportResult(rows: ImportPreviewRow[], selected: string[], outcome: ImportSaveOutcome = { imported: 0, failed: 0, skippedDuplicates: 0, needsUnlock: false }): ImportResult {
   const chosen = new Set(selected)
   return {
     detected: rows.length,
     valid: rows.filter((item) => item.status === 'valid').length,
     selected: rows.filter((item) => item.selectable && chosen.has(item.id)).length,
-    duplicates: rows.filter((item) => item.status === 'duplicate').length,
+    duplicates: outcome.skippedDuplicates > 0 ? outcome.skippedDuplicates : rows.filter((item) => item.status === 'duplicate').length,
     warnings: rows.filter((item) => item.status === 'warning').length,
     unsupported: rows.filter((item) => item.status === 'unsupported').length,
     invalid: rows.filter((item) => item.status === 'invalid').length,
