@@ -9,10 +9,6 @@ const OPTIONAL_ORIGINS = ['https://*/*', 'http://*/*']
 const OFFSCREEN_PAGE = 'offscreen.html'
 const TOP_FRAME = { frameId: 0 }
 
-chrome.action.onClicked.addListener((tab) => {
-  void openRoundedPopup(tab)
-})
-
 chrome.runtime.onInstalled.addListener(() => {
   void syncContentScript()
 })
@@ -155,79 +151,6 @@ async function refreshAssistant() {
       persistAcrossSessions: false,
     },
   ])
-}
-
-const POPUP_FRAME_ID = 'securekey-popup-frame'
-
-async function openRoundedPopup(tab: chrome.tabs.Tab) {
-  const url = tab.url ?? ''
-  const injectable = tab.id !== undefined && (url.startsWith('https://') || url.startsWith('http://'))
-  if (!injectable || tab.id === undefined) {
-    await openPopupWindow()
-    return
-  }
-  try {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id, frameIds: [0] },
-      func: togglePopupFrame,
-      args: [POPUP_FRAME_ID, chrome.runtime.getURL('popup.html')],
-    })
-  } catch {
-    await openPopupWindow()
-  }
-}
-
-function togglePopupFrame(frameId: string, popupUrl: string) {
-  const existing = document.getElementById(frameId)
-  if (existing) {
-    existing.dispatchEvent(new Event('securekey-close'))
-    return
-  }
-  const frame = document.createElement('iframe')
-  frame.id = frameId
-  frame.title = 'SecureKey'
-  frame.src = popupUrl
-  frame.style.cssText = [
-    'position:fixed',
-    'top:12px',
-    'right:12px',
-    'width:400px',
-    'height:600px',
-    'max-height:calc(100vh - 24px)',
-    'border:0',
-    'border-radius:24px',
-    'overflow:hidden',
-    'z-index:2147483647',
-    'background:#070814',
-    'box-shadow:0 24px 80px rgba(0,0,0,.45)',
-  ]
-    .map((rule) => `${rule}!important`)
-    .join(';')
-  const close = () => {
-    document.removeEventListener('keydown', onKey, true)
-    document.removeEventListener('pointerdown', onPointer, true)
-    frame.removeEventListener('securekey-close', close)
-    frame.remove()
-  }
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') close()
-  }
-  const onPointer = (event: Event) => {
-    if (event.target !== frame) close()
-  }
-  frame.addEventListener('securekey-close', close)
-  document.addEventListener('keydown', onKey, true)
-  document.addEventListener('pointerdown', onPointer, true)
-  ;(document.documentElement ?? document.body).append(frame)
-}
-
-async function openPopupWindow() {
-  const url = chrome.runtime.getURL('popup.html')
-  try {
-    await chrome.windows.create({ url, type: 'popup', width: 420, height: 640, focused: true })
-  } catch {
-    await chrome.tabs.create({ url })
-  }
 }
 
 void syncContentScript()
