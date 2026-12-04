@@ -50,17 +50,17 @@ export function LoginAssistant({ surface, accounts, quiet = false, enabled = tru
 
   if (surface === 'dashboard') {
     return (
-      <section className="glass rounded-3xl px-4 py-3.5">
-        <h2 className="text-sm font-semibold tracking-tight">Login assistant</h2>
-        <p className="mt-1 text-xs leading-5 text-muted">
-          Open the SecureKey popup on a verification page to fill a code. The form is not submitted for you.
+      <section className="card max-w-2xl px-4 py-3.5">
+        <h2 className="text-[13px] font-semibold">How it works</h2>
+        <p className="mt-1 text-[12.5px] leading-5 text-muted">
+          Open the SecureKey popup on a verification page to fill a code. Only an account saved with that exact website is offered, and the form is not submitted for you.
         </p>
       </section>
     )
   }
 
   if (!enabled) {
-    return quiet ? null : <p className="text-xs leading-5 text-muted">Login assistant is off. Turn Draft Ready back on from the dashboard.</p>
+    return quiet ? null : <p className="text-xs leading-5 text-muted">Login assistant is off. Turn it back on in the dashboard under Login Assistant.</p>
   }
 
   if (quiet && (!status || status.state === 'checking' || status.state === 'unsupported' || (status.state === 'ready' && !status.found))) {
@@ -72,7 +72,7 @@ export function LoginAssistant({ surface, accounts, quiet = false, enabled = tru
   }
 
   if (status.state === 'unsupported') {
-    return <p className="rounded-2xl border border-line/80 bg-ink/35 px-3 py-2 text-xs leading-5 text-muted">{status.detail}</p>
+    return <p className="card px-3.5 py-2.5 text-xs leading-5 text-muted">{status.detail}</p>
   }
 
   const matches = status.found ? matchingAccounts(accounts, status.hostname) : []
@@ -94,10 +94,10 @@ export function LoginAssistant({ surface, accounts, quiet = false, enabled = tru
   }
 
   return (
-    <section className="glass rounded-3xl px-3.5 py-3.5">
+    <section className="card px-3.5 py-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold tracking-tight">This site</h2>
+          <h2 className="text-[13px] font-semibold">This site</h2>
           <p className="mt-0.5 text-[11px] text-muted">{status.hostname || 'Current page'}</p>
         </div>
         <StatusPill found={status.state === 'ready' && status.found} blocked={status.state === 'page-blocked'} />
@@ -133,7 +133,7 @@ export function LoginAssistant({ surface, accounts, quiet = false, enabled = tru
       ) : null}
 
       {notice ? (
-        <p role="status" className="mt-2 text-xs text-accent">
+        <p role="status" className="mt-2 text-xs font-medium text-good">
           {notice}
         </p>
       ) : null}
@@ -145,7 +145,7 @@ export function LoginAssistant({ surface, accounts, quiet = false, enabled = tru
 
       <button
         type="button"
-        className="mt-2 text-[11px] font-medium text-muted underline-offset-2 hover:text-text hover:underline"
+        className="btn btn-sm btn-plain mt-1.5 -ml-2"
         onClick={() => {
           void allowSiteAccess()
             .then((granted) => {
@@ -173,17 +173,17 @@ function AssistantAccount({
 }) {
   const live = useLiveTotp(account)
   return (
-    <li className="flex items-center gap-2 rounded-2xl border border-line bg-ink/40 px-2.5 py-2">
+    <li className="well flex items-center gap-2 px-2.5 py-2">
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs font-semibold">{account.issuer}</p>
         <p className="truncate text-[11px] text-muted">{accountLabel(account)}</p>
-        <p className="mt-1 font-mono text-sm tracking-[0.18em] text-text">{live.code || '------'}</p>
+        <p className="otp-hero mt-1 text-[17px]">{live.code || '------'}</p>
       </div>
       <button
         type="button"
         disabled={busy || !live.code}
         onClick={onFill}
-        className="shrink-0 rounded-xl bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-ink disabled:opacity-60"
+        className="btn btn-sm btn-accent shrink-0"
       >
         {busy ? 'Filling…' : 'Fill code'}
       </button>
@@ -193,7 +193,7 @@ function AssistantAccount({
 
 function StatusPill({ found, blocked }: { found: boolean; blocked: boolean }) {
   const label = blocked ? 'Unavailable' : found ? 'Code field' : 'No code field'
-  return <span className="rounded-full border border-line px-2 py-1 text-[10px] font-medium text-muted">{label}</span>
+  return <span className={found ? 'capsule capsule-good' : blocked ? 'capsule capsule-warn' : 'capsule'}>{label}</span>
 }
 
 function hostnameOf(url: string | undefined): string {

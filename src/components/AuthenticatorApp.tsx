@@ -1,4 +1,4 @@
-import { ArrowDownToLine, ChevronDown, Cloud, Lock, Pencil, Plus, Settings } from 'lucide-react'
+import { ArrowDownToLine, Check, Cloud, Lock, Pencil, PanelsTopLeft, Plus } from 'lucide-react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AccountCard } from '@/components/AccountCard'
@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/EmptyState'
 import { LockScreen } from '@/components/LockScreen'
 import { SearchBar } from '@/components/SearchBar'
 import { SettingsPanel } from '@/components/SettingsPanel'
+import { Wallpaper } from '@/components/Wallpaper'
 import { formatAgo, readBackupStamp } from '@/services/backup-stamp'
 import { categoriesOf, filterAccounts, moveAccount, nextPosition, sortAccounts } from '@/services/account-organize'
 import { planVaultImport } from '@/services/import-preview'
@@ -427,32 +428,35 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       <SearchBar value={query} onChange={setQuery} shortcut />
       {gate === 'unlocked' ? <LoginAssistant surface="popup" accounts={accounts} quiet enabled={assistReady} /> : null}
       {surface === 'popup' && editMode ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="chip" onClick={() => { setSelecting((current) => !current); setSelectedIds([]) }}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" className={selecting ? 'chip chip-on' : 'chip'} onClick={() => { setSelecting((current) => !current); setSelectedIds([]) }}>
             {selecting ? 'Done' : 'Select'}
           </button>
           {selecting ? (
             <>
-              <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-danger" onClick={() => void removeSelected()}>
+              <button type="button" className="btn btn-sm btn-danger" onClick={() => void removeSelected()}>
                 Remove selected
               </button>
               <input
                 aria-label="Group for selected accounts"
-                className="control w-28"
+                className="field h-7 w-24 rounded-full text-xs"
                 value={bulkGroup}
                 maxLength={32}
-                placeholder="Group name"
+                placeholder="Group"
                 onChange={(event) => setBulkGroup(event.target.value)}
               />
-              <button type="button" className="rounded-lg px-2 py-1.5 text-xs text-muted" onClick={() => void assignGroup()}>
-                Assign group
+              <button type="button" className="btn btn-sm btn-glass" onClick={() => void assignGroup()}>
+                Assign
               </button>
             </>
-          ) : null}
+          ) : (
+            <span className="text-xs text-muted">Reorder or edit accounts below.</span>
+          )}
         </div>
       ) : null}
       {status ? (
-        <p role="status" className="text-xs text-accent">
+        <p role="status" className="hud hud-popup">
+          <Check size={14} className="text-good" aria-hidden="true" />
           {status}
         </p>
       ) : null}
@@ -471,7 +475,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           }
         />
       ) : (
-        <div className="space-y-2.5">
+        <div className="group-list">
           {visible.map((account) => (
             <AccountCard
               key={account.id}
@@ -499,11 +503,11 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
 
   const content =
     gate === 'loading' ? (
-      <p role="status" className="text-xs text-muted">
+      <p role="status" className="pt-10 text-center text-[13px] text-muted">
         Loading accounts…
       </p>
     ) : gate === 'error' ? (
-      <p role="alert" className="text-xs leading-5 text-danger">
+      <p role="alert" className="card px-4 py-3 text-[13px] leading-5 text-danger">
         {loadError} Forgetting the master password cannot be bypassed.
       </p>
     ) : surface === 'dashboard' && view === 'import' ? (
@@ -563,7 +567,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           }}
         />
       ) : (
-        <p className="text-sm text-muted">Unlock SecureKey before opening settings.</p>
+        <p className="text-[13px] text-muted">Unlock SecureKey before opening settings.</p>
       )
     ) : surface === 'dashboard' && view === 'assistant' ? (
       <LoginAssistant surface="dashboard" accounts={accounts} enabled={assistReady} />
@@ -700,70 +704,64 @@ function PopupFrame({
   showDock: boolean
 }) {
   return (
-    <div className="popup-stage text-text">
-      <div className="popup-window">
-      <header className="flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2">
+    <div className="popup-shell text-text">
+      <Wallpaper />
+      <header className="popup-head">
         <div className="flex items-center gap-2.5">
-          <BrandMark />
-          <div className="leading-tight">
-            <p className="text-sm font-semibold tracking-tight">SecureKey</p>
-            <p className="text-[11px] text-muted">Authenticator</p>
-          </div>
+          <BrandMark size="sm" />
+          <p className="text-[15px] font-semibold tracking-tight">SecureKey</p>
+          {unlocked ? (
+            <span className="capsule capsule-good" title="Codes are visible until SecureKey locks">
+              <span className="size-1.5 rounded-full bg-good" aria-hidden="true" />
+              Unlocked
+            </span>
+          ) : null}
         </div>
         <div className="flex items-center gap-1.5">
           {unlocked && onLock ? (
-            <details className="relative">
-              <summary className="status-pill cursor-pointer list-none">
-                <span className="size-1.5 rounded-full bg-[#34d399]" />
-                Unlocked
-                <ChevronDown size={12} aria-hidden="true" />
-              </summary>
-              <button type="button" onClick={onLock} className="absolute right-0 z-20 mt-1 flex items-center gap-2 rounded-xl border border-line bg-[#10182a] px-3 py-2 text-xs font-semibold">
-                <Lock size={12} aria-hidden="true" />
-                Lock
-              </button>
-            </details>
-          ) : null}
-          <button type="button" aria-label="Open dashboard" onClick={onOpenDashboard} className="grid size-8 place-items-center rounded-full border border-line text-muted hover:text-text">
-            <Settings size={14} aria-hidden="true" />
-          </button>
-        </div>
-      </header>
-      <div className="scroll-pane min-h-0 flex-1 overflow-y-auto px-3.5 pb-3">{children}</div>
-      {showDock ? (
-        <div className="popup-dock">
-          <button type="button" aria-pressed={editMode} onClick={onToggleEdit} className="inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[11px] font-semibold text-muted hover:bg-white/5 hover:text-text">
-            <Pencil size={13} aria-hidden="true" />
-            Edit
-          </button>
-          <button type="button" onClick={onAdd} className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-accent px-3 py-2 text-xs font-semibold text-white">
-            <Plus size={14} aria-hidden="true" />
-            Add New Account
-          </button>
-          <button type="button" aria-label="Import accounts" onClick={onImport} className="grid size-8 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-text">
-            <ArrowDownToLine size={14} aria-hidden="true" />
-          </button>
-          <button type="button" aria-label="Backup" onClick={onBackup} className="grid size-8 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-text">
-            <Cloud size={14} aria-hidden="true" />
-          </button>
-          {onLock ? (
-            <button type="button" aria-label="Lock" onClick={onLock} className="grid size-8 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-text">
+            <button type="button" aria-label="Lock" title="Lock SecureKey now" onClick={onLock} className="icon-btn">
               <Lock size={14} aria-hidden="true" />
             </button>
           ) : null}
+          <button type="button" aria-label="Open dashboard" title="Open the dashboard" onClick={onOpenDashboard} className="icon-btn">
+            <PanelsTopLeft size={15} aria-hidden="true" />
+          </button>
         </div>
+      </header>
+      <div className={showDock ? 'popup-body has-dock' : 'popup-body'}>{children}</div>
+      {showDock ? (
+        <footer className="dock">
+          <button type="button" aria-pressed={editMode} aria-label="Edit" title={editMode ? 'Finish editing' : 'Edit, reorder, or group accounts'} onClick={onToggleEdit} className="icon-btn icon-btn-bare">
+            <Pencil size={15} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label="Import accounts" title="Import accounts" onClick={onImport} className="icon-btn icon-btn-bare">
+            <ArrowDownToLine size={15} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={onAdd} className="btn btn-accent h-9 flex-1">
+            <Plus size={15} strokeWidth={2.4} aria-hidden="true" />
+            Add Account
+          </button>
+          <button type="button" aria-label="Backup" title="Back up or restore" onClick={onBackup} className="icon-btn icon-btn-bare">
+            <Cloud size={15} aria-hidden="true" />
+          </button>
+        </footer>
       ) : null}
-      </div>
     </div>
   )
 }
 
 function AboutPanel() {
   return (
-    <section className="max-w-xl space-y-3">
-      <h1 className="text-xl font-semibold">About</h1>
-      <p className="text-sm leading-6 text-muted">SecureKey Authenticator 1.0.0. Codes are generated on this device and are not sent to a server.</p>
-      <p className="text-sm leading-6 text-muted">Secrets stay in the encrypted vault. Backups are a separate encrypted file. The login assistant sends only an approved code to the open site.</p>
+    <section className="card max-w-2xl p-5">
+      <div className="flex items-center gap-3.5">
+        <BrandMark size="lg" />
+        <div>
+          <p className="text-[17px] font-semibold tracking-tight">SecureKey Authenticator</p>
+          <p className="text-[13px] text-muted">Version 1.0.0</p>
+        </div>
+      </div>
+      <p className="mt-4 text-[13px] leading-6 text-muted">Codes are generated on this device and are not sent to a server.</p>
+      <p className="mt-1 text-[13px] leading-6 text-muted">Secrets stay in the encrypted vault. Backups are a separate encrypted file. The login assistant sends only an approved code to the open site.</p>
     </section>
   )
 }

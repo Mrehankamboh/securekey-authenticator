@@ -15,6 +15,7 @@ export function OTPDisplay({
   grouped = shouldGroupCodes(),
   hero = false,
   compact = false,
+  size,
 }: {
   digits: TotpDigits
   code?: string
@@ -23,6 +24,8 @@ export function OTPDisplay({
   grouped?: boolean
   hero?: boolean
   compact?: boolean
+  /** Hero code size: a list row, a dashboard widget, or the account page. */
+  size?: 'row' | 'widget' | 'detail'
 }) {
   if (error) {
     return (
@@ -36,7 +39,11 @@ export function OTPDisplay({
   if (hero) {
     return (
       <p
-        className={large ? 'otp-hero otp-hero-lg' : compact ? 'otp-hero otp-hero-sm' : code ? 'otp-hero' : 'otp-hero is-empty'}
+        className={[
+          'otp-hero',
+          size === 'detail' || large ? 'otp-hero-lg' : size === 'widget' || compact ? 'otp-hero-widget' : '',
+          code ? '' : 'is-empty',
+        ].filter(Boolean).join(' ')}
         aria-label={code ? 'Current verification code' : 'Code loading'}
       >
         {shown}

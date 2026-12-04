@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { PeriodBar } from '@/components/CountdownRing'
 import { OTPDisplay } from '@/components/OTPDisplay'
 import { useLiveTotp } from '@/hooks/useLiveTotp'
@@ -15,6 +16,9 @@ export function OtpCodeBlock({
   copy = true,
   compact = false,
   bar = false,
+  size,
+  copyStyle = 'label',
+  extra,
 }: {
   account: AccountRecord
   large?: boolean
@@ -23,6 +27,11 @@ export function OtpCodeBlock({
   copy?: boolean
   compact?: boolean
   bar?: boolean
+  size?: 'row' | 'widget' | 'detail'
+  /** A labelled capsule, or a round icon button for tight rows. */
+  copyStyle?: 'label' | 'icon'
+  /** Shown between the code and the copy button, such as the countdown ring. */
+  extra?: ReactNode
 }) {
   const { code, error } = useLiveTotp(account)
   const [copied, setCopied] = useState(false)
@@ -42,23 +51,31 @@ export function OtpCodeBlock({
     }
   }
 
+  const iconOnly = copyStyle === 'icon'
+  const copyLabel = copied ? 'Copied' : copyError ? 'Failed' : 'Copy'
+
   return (
-    <div className={copy || bar ? 'flex items-center justify-between gap-3' : 'min-w-0'}>
+    <div className={copy || bar || extra ? 'flex items-center justify-between gap-2.5' : 'min-w-0'}>
       <div className="min-w-0 flex-1">
-        <OTPDisplay digits={account.digits} code={code} error={error} large={large} grouped={grouped} hero={hero} compact={compact} />
+        <OTPDisplay digits={account.digits} code={code} error={error} large={large} grouped={grouped} hero={hero} compact={compact} size={size} />
         {bar ? <PeriodBar period={account.period} /> : null}
       </div>
-      {copy ? <button
-        type="button"
-        onClick={() => {
-          void copyCode()
-        }}
-        disabled={!code}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#10192c] px-2.5 py-1.5 text-xs font-semibold text-muted transition duration-200 hover:border-accent/50 hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
-      >
-        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-        {copied ? 'Copied' : copyError ? 'Failed' : 'Copy'}
-      </button> : null}
+      {extra}
+      {copy ? (
+        <button
+          type="button"
+          onClick={() => {
+            void copyCode()
+          }}
+          disabled={!code}
+          aria-label={iconOnly ? 'Copy' : undefined}
+          title={copyError ? 'Could not copy the code' : `Copy the ${account.issuer} code`}
+          className={['copy-btn', iconOnly ? 'is-icon' : '', copied ? 'is-done' : '', copyError ? 'text-danger' : ''].filter(Boolean).join(' ')}
+        >
+          {copied ? <Check size={14} strokeWidth={2.4} aria-hidden="true" /> : <Copy size={iconOnly ? 14 : 13} aria-hidden="true" />}
+          {iconOnly ? null : copyLabel}
+        </button>
+      ) : null}
       <p className="sr-only" role="status">
         {copied ? 'Code copied.' : copyError ? 'Could not copy the code.' : ''}
       </p>
