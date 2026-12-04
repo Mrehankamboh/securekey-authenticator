@@ -76,9 +76,18 @@ try {
     !content.includes('assistant-messages') && !content.includes('otplib') && !content.includes('vault.service'),
   )
   const worker = readFileSync(join(root, 'src/background/service-worker.ts'), 'utf8')
+  const exposed = (manifest.web_accessible_resources ?? []).flatMap((entry) => entry.resources ?? [])
   check(
-    'the toolbar opens a rounded frame and the page script does not',
-    worker.includes('securekey-popup-frame') && worker.includes('border-radius:24px') && !content.includes('securekey-popup-frame'),
+    'websites cannot load or frame extension pages',
+    manifest.content_security_policy.extension_pages.includes("frame-ancestors 'none'") &&
+      !exposed.some((resource) => /\.html$|^\*|assets|icons/.test(resource)),
+  )
+  check(
+    'the toolbar opens Chrome\'s own popup, never a frame inside the page',
+    manifest.action.default_popup === 'popup.html' &&
+      !worker.includes('createElement(') &&
+      !worker.includes('chrome.action.onClicked') &&
+      !content.includes("getURL('popup.html')"),
   )
 } finally {
   await server.close()
