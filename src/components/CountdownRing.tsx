@@ -1,64 +1,66 @@
 import { useCountdown } from '@/hooks/useCountdown'
-import { cn } from '@/utils/cn'
 
+/**
+ * Seconds left in the current code period. The ring empties as time runs out
+ * and turns orange for the last five seconds.
+ */
 export function CountdownRing({ period, orb = false, small = false }: { period: number; orb?: boolean; small?: boolean }) {
   const { remaining, progress } = useCountdown(period)
-  const radius = orb ? 15 : 9
-  const size = orb ? 40 : 22
-  const circumference = 2 * Math.PI * radius
-  const dash = circumference * progress
   const low = remaining <= 5
 
   if (orb) {
-    const box = small ? 28 : size
-    const radius = small ? 10 : 15
+    const box = small ? 26 : 32
+    const radius = small ? 10.5 : 13.5
     const center = box / 2
     const ring = 2 * Math.PI * radius
-    const ringDash = ring * progress
     return (
       <span
-        className={small ? 'relative grid size-7 shrink-0 place-items-center' : 'relative grid size-10 shrink-0 place-items-center'}
+        className="relative grid shrink-0 place-items-center"
+        style={{ width: box, height: box }}
         aria-label={`${remaining} seconds remaining in this period`}
+        title={`${remaining} seconds left`}
       >
         <svg width={box} height={box} viewBox={`0 0 ${box} ${box}`} className="absolute" aria-hidden="true">
-          <circle cx={center} cy={center} r={radius} fill="none" stroke="currentColor" className="text-white/10" strokeWidth="2.5" />
+          <circle cx={center} cy={center} r={radius} fill="none" className="ring-track" strokeWidth="2.25" />
           <circle
             cx={center}
             cy={center}
             r={radius}
             fill="none"
-            stroke={low ? '#f59e0b' : '#34d399'}
-            strokeWidth="2.5"
+            className={low ? 'ring-low' : 'ring-good'}
+            strokeWidth="2.25"
             strokeLinecap="round"
-            strokeDasharray={`${ringDash} ${ring}`}
+            strokeDasharray={`${ring * progress} ${ring}`}
             transform={`rotate(-90 ${center} ${center})`}
+            style={{ transition: 'stroke-dasharray 900ms linear' }}
           />
         </svg>
-        <span className={low ? 'text-[10px] font-bold tabular-nums text-warn' : 'text-[10px] font-bold tabular-nums text-[#34d399]'}>{remaining}</span>
+        <span className={low ? 'text-[10px] font-semibold tabular-nums text-warn' : 'text-[10px] font-semibold tabular-nums text-muted'}>
+          {remaining}
+        </span>
       </span>
     )
   }
 
+  const radius = 7
+  const circumference = 2 * Math.PI * radius
   return (
     <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-1.5 py-1 text-[11px] font-semibold tabular-nums',
-        low ? 'border-warn/40 bg-warn/10 text-warn' : 'border-line bg-ink/50 text-muted',
-      )}
+      className={low ? 'capsule capsule-warn tabular-nums' : 'capsule tabular-nums'}
       aria-label={`${remaining} seconds remaining in this period`}
     >
-      <svg width="20" height="20" viewBox="0 0 22 22" aria-hidden="true">
-        <circle cx="11" cy="11" r={radius} fill="none" stroke="currentColor" strokeOpacity="0.22" strokeWidth="2" />
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r={radius} fill="none" className="ring-track" strokeWidth="2" />
         <circle
-          cx="11"
-          cy="11"
+          cx="8"
+          cy="8"
           r={radius}
           fill="none"
-          stroke="currentColor"
+          className={low ? 'ring-low' : 'ring-good'}
           strokeWidth="2"
           strokeLinecap="round"
-          strokeDasharray={`${dash} ${circumference}`}
-          transform="rotate(-90 11 11)"
+          strokeDasharray={`${circumference * progress} ${circumference}`}
+          transform="rotate(-90 8 8)"
         />
       </svg>
       {remaining}s
@@ -70,10 +72,10 @@ export function PeriodBar({ period }: { period: number }) {
   const { remaining, progress } = useCountdown(period)
   const low = remaining <= 5
   return (
-    <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+    <div className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-[var(--ring-track)]" aria-hidden="true">
       <div
-        className={low ? 'h-full rounded-full bg-warn' : 'h-full rounded-full bg-[#34d399]'}
-        style={{ width: `${Math.max(6, Math.round(progress * 100))}%` }}
+        className={low ? 'h-full rounded-full bg-warn' : 'h-full rounded-full bg-good'}
+        style={{ width: `${Math.max(4, Math.round(progress * 100))}%`, transition: 'width 900ms linear' }}
       />
     </div>
   )
