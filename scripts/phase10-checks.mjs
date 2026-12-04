@@ -182,7 +182,13 @@ try {
   check('clearing the session removes a previewed secret', finished.accounts[1].secret === '')
 
   const importSource = readFileSync(new URL('../src/components/ImportAccounts.tsx', import.meta.url), 'utf8')
-  check('the import page names the supported methods', ['Import Accounts', 'Google Authenticator', 'Standard TOTP QR', 'Upload QR Image', 'Manual Import'].every((label) => importSource.includes(label)))
+  // The page title sits in the shared window toolbar; the methods are on the import page itself.
+  const toolbarSource = readFileSync(new URL('../src/components/DashboardHome.tsx', import.meta.url), 'utf8')
+  check(
+    'the import page names the supported methods',
+    toolbarSource.includes("import: 'Import Accounts'") &&
+      ['Google Authenticator', 'Standard TOTP QR', 'Upload QR Image', 'Manual Import'].every((label) => importSource.includes(label)),
+  )
   check('the import page explains the phone export and that it is not deleted', importSource.includes('Transfer accounts') && importSource.includes('will not be deleted'))
   check('the import page states that secrets stay hidden until confirm', importSource.includes('Secret keys are not shown.') && importSource.includes('Nothing is saved until you confirm.'))
   check('unsupported apps are not offered as methods', !importSource.includes('Authy') && !importSource.includes('Microsoft Authenticator'))

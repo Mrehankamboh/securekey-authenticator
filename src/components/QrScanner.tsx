@@ -179,12 +179,12 @@ export function QrScanner({
   return (
     <div className="space-y-3">
       {showCamera ? (
-        <div className="overflow-hidden rounded-xl border border-line bg-ink">
+        <div className="well overflow-hidden rounded-[16px]">
           <video ref={videoRef} className={cameraOn ? 'h-44 w-full object-cover sm:h-52' : 'hidden'} muted playsInline />
           {cameraOn ? null : (
-            <div className="flex h-44 flex-col items-center justify-center gap-2 text-muted sm:h-52">
-              <ScanLine size={22} aria-hidden="true" />
-              <p className="px-4 text-center text-xs leading-5">Point the camera at an authenticator QR code.</p>
+            <div className="flex h-44 flex-col items-center justify-center gap-2.5 text-muted sm:h-52">
+              <span className="grid size-11 place-items-center rounded-[12px] bg-accent/14 text-accent"><ScanLine size={20} aria-hidden="true" /></span>
+              <p className="px-4 text-center text-[12.5px] leading-5">Point the camera at an authenticator QR code.</p>
             </div>
           )}
         </div>
@@ -196,7 +196,7 @@ export function QrScanner({
               <button
                 type="button"
                 onClick={stopCamera}
-                className="rounded-xl border border-line px-3 py-2 text-sm text-muted transition duration-200 hover:text-text"
+                className="btn btn-glass w-full"
               >
                 Stop camera
               </button>
@@ -204,14 +204,14 @@ export function QrScanner({
               <button
                 type="button"
                 onClick={() => void startCamera()}
-                className="rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40"
+                className="btn btn-accent w-full"
               >
                 Start camera
               </button>
             )
           ) : null}
           {showUpload ? (
-            <label className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40">
+            <label className="btn btn-glass w-full">
               <ImagePlus size={15} aria-hidden="true" />
               Upload image
               <input type="file" accept="image/*" className="sr-only" onChange={(event) => void onImage(event)} />
@@ -228,19 +228,19 @@ export function QrScanner({
             spellCheck={false}
             autoComplete="off"
             aria-label={linkPlaceholder}
-            className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-3 py-2 text-sm outline-none focus:border-accent/60"
+            className="field h-8 flex-1 rounded-full"
           />
           <button
             type="button"
             onClick={() => accept(link)}
-            className="rounded-xl border border-line px-3 py-2 text-sm font-medium transition duration-200 hover:border-accent/40"
+            className="btn btn-glass"
           >
             Use
           </button>
         </div>
       ) : null}
       {error ? (
-        <p role="alert" className="text-xs leading-5 text-danger">
+        <p role="alert" className="text-[12.5px] leading-5 font-medium text-danger">
           {error}
         </p>
       ) : null}

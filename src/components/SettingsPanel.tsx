@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { rememberBackup } from '@/services/backup-stamp'
 import { BackupError, backupService } from '@/services/backup.service'
 import { allowClipboardClearing } from '@/services/clipboard.client'
@@ -117,128 +117,172 @@ export function SettingsPanel({ settings, accounts, onSettings, onRestore, secti
   }
 
   const backup = (
-      <section className="glass rounded-3xl p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Encrypted backup</h2>
-        <form className="mt-3 space-y-2" onSubmit={(event) => void exportBackup(event)} autoComplete="off">
-          <input className={fieldClass} type="password" value={masterForBackup} placeholder="Master password" aria-label="Master password" autoComplete="current-password" onChange={(event) => setMasterForBackup(event.target.value)} />
-          <input className={fieldClass} type="password" value={backupPassword} placeholder="Backup password" aria-label="Backup password" autoComplete="new-password" onChange={(event) => setBackupPassword(event.target.value)} />
-          <input className={fieldClass} type="password" value={backupConfirm} placeholder="Confirm backup password" aria-label="Confirm backup password" autoComplete="new-password" onChange={(event) => setBackupConfirm(event.target.value)} />
-          <button type="submit" disabled={busy} className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">
-            Download encrypted backup
-          </button>
+    <div className="space-y-5">
+      <section>
+        <h2 className="section-title">Download an encrypted backup</h2>
+        <form className="card" onSubmit={(event) => void exportBackup(event)} autoComplete="off">
+          <div className="set-block space-y-2.5">
+            <p className="text-[12.5px] leading-5 text-muted">
+              The file is locked with its own backup password. Your master password is checked first, so an unlocked browser alone cannot export your accounts.
+            </p>
+            <input className={fieldClass} type="password" value={masterForBackup} placeholder="Master password" aria-label="Master password" autoComplete="current-password" onChange={(event) => setMasterForBackup(event.target.value)} />
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <input className={fieldClass} type="password" value={backupPassword} placeholder="Backup password" aria-label="Backup password" autoComplete="new-password" onChange={(event) => setBackupPassword(event.target.value)} />
+              <input className={fieldClass} type="password" value={backupConfirm} placeholder="Confirm backup password" aria-label="Confirm backup password" autoComplete="new-password" onChange={(event) => setBackupConfirm(event.target.value)} />
+            </div>
+            <div className="flex justify-end pt-1">
+              <button type="submit" disabled={busy} className="btn btn-accent">
+                Download encrypted backup
+              </button>
+            </div>
+          </div>
         </form>
-        <form className="mt-4 space-y-2" onSubmit={(event) => void restoreBackup(event)} autoComplete="off">
-          <input
-            className="block w-full text-xs text-muted"
-            type="file"
-            accept="application/json,.json"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (!file) return
-              void file.text().then((text) => {
-                try {
-                  setRestoreFile(JSON.parse(text) as unknown)
-                  setError('')
-                } catch {
-                  setRestoreFile(null)
-                  setError('The backup file is damaged.')
-                }
-              })
-            }}
-          />
-          <input className={fieldClass} type="password" value={restorePassword} placeholder="Backup password" aria-label="Backup file password" autoComplete="current-password" onChange={(event) => setRestorePassword(event.target.value)} />
-          <button type="submit" disabled={busy} className="rounded-xl border border-line px-3 py-2 text-sm font-medium disabled:opacity-60">
-            Restore backup
-          </button>
-        </form>
-        {message ? <p role="status" className="mt-3 text-xs text-accent">{message}</p> : null}
-        {error ? <p role="alert" className="mt-3 text-xs leading-5 text-danger">{error}</p> : null}
       </section>
+      <section>
+        <h2 className="section-title">Restore from a backup</h2>
+        <form className="card" onSubmit={(event) => void restoreBackup(event)} autoComplete="off">
+          <div className="set-block space-y-2.5">
+            <p className="text-[12.5px] leading-5 text-muted">Accounts from the file are added to this vault. Accounts that are already here are skipped.</p>
+            <input
+              className="block w-full text-[12.5px] text-muted file:mr-3 file:h-8 file:rounded-full file:border-0 file:bg-[var(--glass-control)] file:px-3.5 file:text-[12.5px] file:font-semibold file:text-text file:shadow-[inset_0_0_0_1px_var(--hairline)] hover:file:bg-[var(--glass-control-hover)]"
+              type="file"
+              accept="application/json,.json"
+              aria-label="Backup file"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (!file) return
+                void file.text().then((text) => {
+                  try {
+                    setRestoreFile(JSON.parse(text) as unknown)
+                    setError('')
+                  } catch {
+                    setRestoreFile(null)
+                    setError('The backup file is damaged.')
+                  }
+                })
+              }}
+            />
+            <input className={fieldClass} type="password" value={restorePassword} placeholder="Backup password" aria-label="Backup file password" autoComplete="current-password" onChange={(event) => setRestorePassword(event.target.value)} />
+            <div className="flex justify-end pt-1">
+              <button type="submit" disabled={busy} className="btn btn-glass">
+                Restore backup
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+      {message ? <p role="status" className="note">{message}</p> : null}
+      {error ? <p role="alert" className="text-[12.5px] leading-5 font-medium text-danger">{error}</p> : null}
+    </div>
   )
 
-  if (section === 'backup') return backup
+  if (section === 'backup') return <div className="max-w-2xl">{backup}</div>
 
   return (
-    <div className="space-y-4">
-      <section className="glass rounded-3xl p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Appearance</h2>
-        <label className="mt-3 block text-xs text-muted">
-          Theme
-          <select
-            className="control mt-1.5 w-full py-2 text-sm"
-            value={settings.theme}
-            onChange={(event) => void update({ theme: event.target.value as ThemeChoice })}
-          >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-          </select>
-        </label>
-        <label className="mt-3 block text-xs text-muted">
-          Code style
-          <select
-            className="control mt-1.5 w-full py-2 text-sm"
-            value={settings.codeStyle}
-            onChange={(event) => void update({ codeStyle: event.target.value as CodeStyle })}
-          >
-            <option value="grouped">Grouped digits</option>
-            <option value="plain">Plain digits</option>
-          </select>
-        </label>
+    <div className="max-w-2xl space-y-5">
+      <section>
+        <h2 className="section-title">Appearance</h2>
+        <div className="card">
+          <SettingRow label="Theme">
+            <select
+              aria-label="Theme"
+              className={selectClass}
+              value={settings.theme}
+              onChange={(event) => void update({ theme: event.target.value as ThemeChoice })}
+            >
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+          </SettingRow>
+          <SettingRow label="Code style" detail="How the digits of a code are spaced.">
+            <select
+              aria-label="Code style"
+              className={selectClass}
+              value={settings.codeStyle}
+              onChange={(event) => void update({ codeStyle: event.target.value as CodeStyle })}
+            >
+              <option value="grouped">123 456</option>
+              <option value="plain">123456</option>
+            </select>
+          </SettingRow>
+        </div>
       </section>
 
-      <section className="glass rounded-3xl p-4">
-        <h2 className="text-sm font-semibold tracking-tight">Security</h2>
-        <label className="mt-3 block text-xs text-muted">
-          Auto-lock
-          <select
-            className="control mt-1.5 w-full py-2 text-sm"
-            value={settings.autoLockMinutes}
-            onChange={(event) => void update({ autoLockMinutes: Number(event.target.value) as AutoLockMinutes })}
+      <section>
+        <h2 className="section-title">Security</h2>
+        <div className="card">
+          <SettingRow label="Auto-lock" detail="Locks after this long without use.">
+            <select
+              aria-label="Auto-lock"
+              className={selectClass}
+              value={settings.autoLockMinutes}
+              onChange={(event) => void update({ autoLockMinutes: Number(event.target.value) as AutoLockMinutes })}
+            >
+              <option value={1}>1 minute</option>
+              <option value={5}>5 minutes</option>
+              <option value={15}>15 minutes</option>
+              <option value={30}>30 minutes</option>
+            </select>
+          </SettingRow>
+          <SettingRow
+            label="Clear copied codes"
+            detail={settings.clipboardSeconds > 0 ? 'Clearing empties the clipboard, even if you copied something else since.' : 'Copied codes stay on the clipboard.'}
           >
-            <option value={1}>1 minute</option>
-            <option value={5}>5 minutes</option>
-            <option value={15}>15 minutes</option>
-            <option value={30}>30 minutes</option>
-          </select>
-        </label>
-        <label className="mt-3 block text-xs text-muted">
-          Clear copied codes
-          <select
-            className="control mt-1.5 w-full py-2 text-sm"
-            value={settings.clipboardSeconds}
-            onChange={(event) => void chooseClipboard(Number(event.target.value) as ClipboardSeconds)}
-          >
-            <option value={0}>Never</option>
-            <option value={15}>After 15 seconds</option>
-            <option value={30}>After 30 seconds</option>
-            <option value={60}>After 60 seconds</option>
-          </select>
-        </label>
-        {settings.clipboardSeconds > 0 ? (
-          <p className="mt-1.5 text-[11px] leading-5 text-muted">Clearing empties the clipboard, even if you copied something else since.</p>
-        ) : null}
-        {clipboardBlocked && settings.clipboardSeconds > 0 ? (
-          <div role="alert" className="mt-1.5 text-xs leading-5 text-danger">
-            Chrome has not allowed SecureKey to clear the clipboard, so copied codes stay there.{' '}
-            <button type="button" className="font-semibold underline underline-offset-2" onClick={() => void allowClipboard()}>
-              Allow
-            </button>
-          </div>
-        ) : null}
-        <FingerprintSetting key={fingerprintVersion} />
-        <ChangePasswordSetting onChanged={() => setFingerprintVersion((current) => current + 1)} />
-        <p className="mt-3 text-xs leading-5 text-muted">
-          Accounts stay encrypted on this device. Forgetting the master password cannot be recovered. A backup uses its own password and does not replace that master password.
+            <select
+              aria-label="Clear copied codes"
+              className={selectClass}
+              value={settings.clipboardSeconds}
+              onChange={(event) => void chooseClipboard(Number(event.target.value) as ClipboardSeconds)}
+            >
+              <option value={0}>Never</option>
+              <option value={15}>After 15 seconds</option>
+              <option value={30}>After 30 seconds</option>
+              <option value={60}>After 60 seconds</option>
+            </select>
+          </SettingRow>
+          {clipboardBlocked && settings.clipboardSeconds > 0 ? (
+            <div role="alert" className="set-block flex items-center justify-between gap-3 text-[12.5px] leading-5 text-danger">
+              <span>Chrome has not allowed SecureKey to clear the clipboard, so copied codes stay there.</span>
+              <button type="button" className="btn btn-sm btn-glass" onClick={() => void allowClipboard()}>
+                Allow
+              </button>
+            </div>
+          ) : null}
+          <FingerprintSetting key={fingerprintVersion} />
+        </div>
+      </section>
+
+      <section>
+        <h2 className="section-title">Master password</h2>
+        <div className="card">
+          <ChangePasswordSetting onChanged={() => setFingerprintVersion((current) => current + 1)} />
+        </div>
+        <p className="mx-1 mt-2 text-[12px] leading-5 text-muted">
+          Accounts stay encrypted on this device. A forgotten master password cannot be recovered. A backup uses its own password and does not replace the master password.
         </p>
       </section>
 
       {backup}
 
-      <section className="glass rounded-3xl p-4 text-xs leading-5 text-muted">
-        <h2 className="text-sm font-semibold tracking-tight text-text">About</h2>
-        <p className="mt-2">SecureKey Authenticator 1.0.0. Codes are generated on this device and are not sent to a server.</p>
-        <p className="mt-2">Privacy: secrets stay in the encrypted vault. Backups are a separate encrypted file. The login assistant sends only an approved code to the open site.</p>
+      <section>
+        <h2 className="section-title">About</h2>
+        <div className="card set-block text-[12.5px] leading-5 text-muted">
+          <p>SecureKey Authenticator 1.0.0. Codes are generated on this device and are not sent to a server.</p>
+          <p className="mt-1.5">Privacy: secrets stay in the encrypted vault. Backups are a separate encrypted file. The login assistant sends only an approved code to the open site.</p>
+        </div>
       </section>
+    </div>
+  )
+}
+
+function SettingRow({ label, detail, children }: { label: string; detail?: string; children: ReactNode }) {
+  return (
+    <div className="set-row">
+      <div className="min-w-0">
+        <p className="text-[13px] font-medium">{label}</p>
+        {detail ? <p className="mt-0.5 text-[12px] leading-4 text-muted">{detail}</p> : null}
+      </div>
+      <div className="shrink-0">{children}</div>
     </div>
   )
 }
@@ -289,21 +333,23 @@ function ChangePasswordSetting({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <form className="mt-4 space-y-2 border-t border-line pt-3" onSubmit={(event) => void submit(event)} autoComplete="off">
-      <h3 className="text-xs font-semibold tracking-tight text-text">Change master password</h3>
+    <form className="set-block space-y-2.5" onSubmit={(event) => void submit(event)} autoComplete="off">
+      <h3 className="text-[13px] font-medium">Change master password</h3>
       <input className={fieldClass} type="password" value={current} placeholder="Current master password" aria-label="Current master password" autoComplete="current-password" onChange={(event) => setCurrent(event.target.value)} />
       <input className={fieldClass} type="password" value={next} placeholder="New master password" aria-label="New master password" autoComplete="new-password" onChange={(event) => setNext(event.target.value)} />
       {next ? (
-        <p className={strength.ok ? 'text-[11px] text-accent' : 'text-[11px] text-warn'} aria-live="polite">
+        <p className={strength.ok ? 'text-[11px] font-semibold text-good' : 'text-[11px] font-semibold text-warn'} aria-live="polite">
           Strength: {strength.label}
         </p>
       ) : null}
       <input className={fieldClass} type="password" value={confirm} placeholder="Confirm new master password" aria-label="Confirm new master password" autoComplete="new-password" onChange={(event) => setConfirm(event.target.value)} />
-      <button type="submit" disabled={busy} className="rounded-xl border border-line px-3 py-2 text-sm font-medium disabled:opacity-60">
-        {busy ? 'Changing…' : 'Change master password'}
-      </button>
-      {message ? <p role="status" className="text-xs text-accent">{message}</p> : null}
-      {error ? <p role="alert" className="text-xs leading-5 text-danger">{error}</p> : null}
+      <div className="flex justify-end pt-1">
+        <button type="submit" disabled={busy} className="btn btn-glass">
+          {busy ? 'Changing…' : 'Change master password'}
+        </button>
+      </div>
+      {message ? <p role="status" className="note">{message}</p> : null}
+      {error ? <p role="alert" className="text-[12.5px] leading-5 font-medium text-danger">{error}</p> : null}
     </form>
   )
 }
@@ -353,38 +399,39 @@ function FingerprintSetting() {
   }
 
   return (
-    <div className="mt-4 border-t border-line pt-3">
-      <h3 className="text-xs font-semibold tracking-tight text-text">Fingerprint unlock</h3>
-      {supported === null ? (
-        <p className="mt-2 text-xs text-muted">Checking this device…</p>
-      ) : supported ? (
-        <>
-          <p className="mt-2 text-xs leading-5 text-muted">
-            {enabled
-              ? 'The fingerprint sensor on this device can open the vault. The master password still works.'
-              : 'Optional. Windows will ask for the fingerprint you added in Windows Hello. The master password still works, and there is still no password reset.'}
+    <div className="set-block">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-[13px] font-medium">Fingerprint unlock</h3>
+          <p className="mt-0.5 text-[12px] leading-4 text-muted">
+            {supported === null
+              ? 'Checking this device…'
+              : supported
+                ? enabled
+                  ? 'The fingerprint sensor can open the vault. The master password still works.'
+                  : 'Optional. Uses the fingerprint you added in Windows Hello. There is still no password reset.'
+                : 'This device does not offer fingerprint or Windows Hello. The master password still opens the vault.'}
           </p>
+        </div>
+        {supported ? (
           <button
             type="button"
             disabled={busy}
             onClick={() => void (enabled ? turnOff() : turnOn())}
-            className="mt-2 rounded-xl border border-line px-3 py-2 text-sm font-medium disabled:opacity-60"
+            className="btn btn-sm btn-glass"
           >
             {busy ? 'Waiting for your fingerprint…' : enabled ? 'Turn off fingerprint unlock' : 'Turn on fingerprint unlock'}
           </button>
-        </>
-      ) : (
-        <p className="mt-2 text-xs leading-5 text-muted">
-          This device does not offer fingerprint or Windows Hello. The master password still opens the vault.
-        </p>
-      )}
-      {message ? <p role="status" className="mt-2 text-xs text-accent">{message}</p> : null}
-      {error ? <p role="alert" className="mt-2 text-xs leading-5 text-danger">{error}</p> : null}
+        ) : null}
+      </div>
+      {message ? <p role="status" className="note mt-2.5">{message}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-[12.5px] leading-5 font-medium text-danger">{error}</p> : null}
     </div>
   )
 }
 
-const fieldClass = 'w-full rounded-2xl border border-line bg-ink/80 px-3 py-2.5 text-sm text-text outline-none focus:border-accent/60'
+const fieldClass = 'field h-9'
+const selectClass = 'field h-8 w-auto min-w-[9.5rem] rounded-[9px] text-[13px]'
 
 function downloadBackup(file: { createdAt: number }) {
   const blob = new Blob([JSON.stringify(file)], { type: 'application/json' })

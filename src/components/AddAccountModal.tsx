@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { QrScanner } from '@/components/QrScanner'
@@ -31,8 +32,7 @@ const EMPTY_FORM: AccountFormValues = {
   favorite: false,
 }
 
-const fieldClass =
-  'w-full rounded-2xl border border-line bg-ink/80 px-3 py-2.5 text-sm outline-none focus:border-accent/60'
+const fieldClass = 'field h-9'
 
 export function AddAccountModal({ mode, surface, initialValues, categories = [], startMethod = 'manual', onClose, onSave }: AddAccountModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -114,7 +114,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
       className={
         surface === 'popup'
           ? 'modal-popup'
-          : 'w-[28rem] max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)]'
+          : 'w-[30rem] max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)]'
       }
       onClose={onClose}
       onClick={(event) => {
@@ -124,33 +124,35 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
       <form
         className={
           surface === 'popup'
-            ? 'surface-bg flex h-full flex-col'
-            : 'glass flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden rounded-3xl shadow-[0_24px_80px_rgba(0,0,0,0.45)]'
+            ? 'sheet-full flex h-full flex-col'
+            : 'sheet rim flex max-h-[calc(100vh-2rem)] flex-col overflow-hidden'
         }
         onSubmit={(event) => void onSubmit(event)}
         autoComplete="off"
       >
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4 pb-3">
           <div>
-            <h2 id={titleId} className="text-base font-semibold tracking-tight">
+            <h2 id={titleId} className="text-[17px] font-semibold tracking-tight">
               {mode === 'add' ? 'Add account' : 'Edit account'}
             </h2>
-            <p className="mt-1 text-xs leading-5 text-muted">
+            <p className="mt-0.5 text-[12.5px] leading-5 text-muted">
               The secret is encrypted with your master password before it is saved.
             </p>
           </div>
           <button
             type="button"
+            aria-label="Close"
+            title="Close"
             onClick={() => dialogRef.current?.close()}
-            className="rounded-lg px-2 py-1 text-xs text-muted hover:text-text"
+            className="icon-btn icon-btn-sm"
           >
-            Close
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        <div className="scroll-pane min-h-0 flex-1 space-y-3.5 overflow-y-auto px-5 pt-1 pb-4">
           {mode === 'add' ? (
-            <div className="grid grid-cols-2 rounded-2xl border border-line bg-ink/50 p-1" role="tablist" aria-label="Add method">
+            <div className="seg" role="tablist" aria-label="Add method">
               <TabButton pressed={method === 'manual'} onClick={() => setMethod('manual')}>
                 Manual
               </TabButton>
@@ -205,7 +207,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
                   onChange={(event) => update('website', event.target.value)}
                 />
               </Field>
-              <label className="flex items-center gap-2 text-xs text-muted">
+              <label className="-mt-1.5 flex items-center gap-2 text-[12.5px] text-muted">
                 <input
                   type="checkbox"
                   checked={values.includeSubdomains}
@@ -230,7 +232,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
                   ))}
                 </datalist>
               </Field>
-              <label className="flex items-center gap-2 text-xs text-muted">
+              <label className="-mt-1.5 flex items-center gap-2 text-[12.5px] text-muted">
                 <input
                   type="checkbox"
                   checked={values.favorite}
@@ -313,17 +315,17 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
           )}
 
           {notice ? (
-            <p role="status" className="rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs leading-5">
+            <p role="status" className="note">
               {notice}
             </p>
           ) : null}
         </div>
 
-        <div className="flex shrink-0 justify-end gap-2 border-t border-line px-4 py-3">
+        <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--hairline)] px-5 py-3">
           <button
             type="button"
             onClick={() => dialogRef.current?.close()}
-            className="rounded-xl px-3 py-2 text-sm text-muted hover:text-text"
+            className="btn btn-glass"
           >
             Cancel
           </button>
@@ -331,7 +333,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
             <button
               type="submit"
               disabled={busy}
-              className="rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-ink transition duration-200 hover:brightness-110 focus-visible:outline-white disabled:opacity-60"
+              className="btn btn-accent"
             >
               {mode === 'add' ? 'Save account' : 'Save changes'}
             </button>
@@ -357,11 +359,7 @@ function TabButton({
       role="tab"
       aria-selected={pressed}
       onClick={onClick}
-      className={
-        pressed
-          ? 'rounded-xl bg-accent/16 px-3 py-2 text-sm font-semibold text-text'
-          : 'rounded-xl px-3 py-2 text-sm font-medium text-muted transition duration-200 hover:text-text'
-      }
+      className="seg-item"
     >
       {children}
     </button>
@@ -383,17 +381,17 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-muted">
+      <label htmlFor={id} className="field-label">
         {label}
       </label>
       {children}
       {hint && !error ? (
-        <p id={`${id}-hint`} className="mt-1 text-[11px] leading-4 text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 text-[11.5px] leading-4 text-muted">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={`${id}-error`} className="mt-1 text-[11px] leading-4 text-danger">
+        <p id={`${id}-error`} className="mt-1.5 text-[11.5px] leading-4 font-medium text-danger">
           {error}
         </p>
       ) : null}

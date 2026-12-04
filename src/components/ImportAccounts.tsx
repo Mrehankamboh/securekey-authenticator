@@ -257,19 +257,16 @@ export function ImportAccounts({
   const selectedCount = rows.filter((item) => item.selectable && selected.includes(item.id)).length
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="text-xl font-semibold tracking-tight">Import Accounts</h1>
-        <p className="text-sm leading-6 text-muted">
-          Bring existing authenticator accounts into SecureKey. Review every account before you continue.
-        </p>
-      </header>
+    <div className="max-w-3xl space-y-4">
+      <p className="-mt-1 text-[13px] leading-6 text-muted">
+        Bring existing authenticator accounts into SecureKey. Review every account before you continue.
+      </p>
 
       {stage === 'choose' ? (
         <>
           <SecurityCard />
           <section className="space-y-2" aria-label="Supported import methods">
-            <h2 className="text-sm font-semibold">Supported import methods</h2>
+            <h2 className="section-title">Supported import methods</h2>
             <div className="grid gap-2 sm:grid-cols-2">
               <MethodButton
                 icon={<ArrowDownToLine size={16} aria-hidden="true" />}
@@ -313,10 +310,10 @@ export function ImportAccounts({
             linkPlaceholder="Paste an export code"
           />
           <ActionRow>
-            <button type="button" onClick={restart} className="rounded-full border border-line px-4 py-2 text-sm font-medium">
+            <button type="button" onClick={restart} className="btn btn-glass">
               Restart scanning
             </button>
-            <button type="button" onClick={cancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+            <button type="button" onClick={cancel} className="btn btn-glass">
               Cancel
             </button>
           </ActionRow>
@@ -325,13 +322,13 @@ export function ImportAccounts({
 
       {stage === 'totp' ? (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold">Standard TOTP QR</h2>
-          <p className="text-sm leading-6 text-muted">Scan or paste one time-based setup code. The account stays on this screen until you confirm it.</p>
+          <h2 className="text-[14px] font-semibold">Standard TOTP QR</h2>
+          <p className="text-[13px] leading-6 text-muted">Scan or paste one time-based setup code. The account stays on this screen until you confirm it.</p>
           {notice ? <p role="alert" className="text-xs leading-5 text-danger">{notice}</p> : null}
           <QrScanner key={scannerKey} onText={handleText} onCamera={setCameraOn} />
           <p role="status" className="text-xs text-muted">{cameraOn ? 'Camera is scanning.' : 'Camera is off.'}</p>
           <ActionRow>
-            <button type="button" onClick={cancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+            <button type="button" onClick={cancel} className="btn btn-glass">
               Cancel
             </button>
           </ActionRow>
@@ -340,12 +337,12 @@ export function ImportAccounts({
 
       {stage === 'upload' ? (
         <section className="space-y-3">
-          <h2 className="text-sm font-semibold">Upload QR Image</h2>
-          <p className="text-sm leading-6 text-muted">Choose an image. A Google Authenticator export continues until every QR code in that batch is received.</p>
+          <h2 className="text-[14px] font-semibold">Upload QR Image</h2>
+          <p className="text-[13px] leading-6 text-muted">Choose an image. A Google Authenticator export continues until every QR code in that batch is received.</p>
           {notice ? <p role="alert" className="text-xs leading-5 text-danger">{notice}</p> : null}
           <QrScanner key={scannerKey} showCamera={false} showLink={false} onText={handleText} />
           <ActionRow>
-            <button type="button" onClick={cancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+            <button type="button" onClick={cancel} className="btn btn-glass">
               Cancel
             </button>
           </ActionRow>
@@ -369,16 +366,16 @@ export function ImportAccounts({
       ) : null}
 
       {stage === 'confirm' ? (
-        <section className="space-y-3 rounded-2xl border border-line bg-[#10182a] p-4">
-          <h2 className="text-sm font-semibold">Confirm import</h2>
-          <p className="text-sm leading-6 text-muted">
+        <section className="space-y-3 card p-4">
+          <h2 className="text-[14px] font-semibold">Confirm import</h2>
+          <p className="text-[13px] leading-6 text-muted">
             Save {selectedCount} selected {selectedCount === 1 ? 'account' : 'accounts'} in the encrypted vault? Accounts already in SecureKey stay in place. Nothing is written until you confirm.
           </p>
           <ActionRow>
-            <button type="button" onClick={() => void saveConfirmed()} disabled={saving || selectedCount === 0} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button type="button" onClick={() => void saveConfirmed()} disabled={saving || selectedCount === 0} className="btn btn-accent">
               {saving ? 'Saving…' : 'Save in vault'}
             </button>
-            <button type="button" onClick={() => setStage('preview')} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+            <button type="button" onClick={() => setStage('preview')} className="btn btn-glass">
               Back
             </button>
           </ActionRow>
@@ -387,7 +384,7 @@ export function ImportAccounts({
 
       {stage === 'unlock' ? (
         <section className="space-y-3">
-          <p className="text-sm leading-6 text-muted">The vault is locked. Unlock it to save the selected accounts. The import continues after the vault opens.</p>
+          <p className="text-[13px] leading-6 text-muted">The vault is locked. Unlock it to save the selected accounts. The import continues after the vault opens.</p>
           <LockScreen
             mode={unlockMode}
             busy={unlockBusy}
@@ -401,7 +398,7 @@ export function ImportAccounts({
               void onUnlock(password).then((ok) => finishUnlock(ok))
             }}
           />
-          <button type="button" onClick={cancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+          <button type="button" onClick={cancel} className="btn btn-glass">
             Cancel import
           </button>
         </section>
@@ -416,14 +413,14 @@ export function ImportAccounts({
 
 function SecurityCard() {
   return (
-    <section className="rounded-2xl border border-line bg-[#10182a] p-4">
+    <section className="card p-4">
       <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#123d32] text-[#34d399]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-good/15 text-good">
           <ShieldCheck size={16} aria-hidden="true" />
         </span>
         <div>
-          <h2 className="text-sm font-semibold">Security</h2>
-          <ul className="mt-2 space-y-1 text-sm leading-6 text-muted">
+          <h2 className="text-[14px] font-semibold">Security</h2>
+          <ul className="mt-2 space-y-1 text-[13px] leading-6 text-muted">
             {SECURITY_NOTES.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -436,9 +433,9 @@ function SecurityCard() {
 
 function GoogleGuide() {
   return (
-    <section className="rounded-2xl border border-line bg-[#10182a] p-4">
-      <h2 className="text-sm font-semibold">Export from Google Authenticator</h2>
-      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm leading-6 text-muted">
+    <section className="card p-4">
+      <h2 className="text-[14px] font-semibold">Export from Google Authenticator</h2>
+      <ol className="mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-6 text-muted">
         {GOOGLE_STEPS.map((step) => (
           <li key={step}>{step}</li>
         ))}
@@ -459,8 +456,8 @@ function ProgressCard({
 }) {
   const missing = formatMissingQr(progress.missingIndexes)
   return (
-    <section className="rounded-2xl border border-line bg-[#10182a] p-4" aria-live="polite">
-      <h2 className="text-sm font-semibold">QR collection</h2>
+    <section className="card p-4" aria-live="polite">
+      <h2 className="text-[14px] font-semibold">QR collection</h2>
       <p className="mt-2 text-sm">{formatQrProgress(progress.receivedCount, progress.expectedCount)}</p>
       <p className="mt-1 text-xs text-muted">Status: {sessionStatusLabel(progress.status)}</p>
       <p className="mt-1 text-xs text-muted">{cameraOn ? 'Camera is scanning.' : 'Camera is off.'}</p>
@@ -500,28 +497,28 @@ function PreviewPanel({
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold">Account preview</h2>
+          <h2 className="text-[14px] font-semibold">Account preview</h2>
           <p className="mt-1 text-xs text-muted">{selectedCount} valid {selectedCount === 1 ? 'account' : 'accounts'} selected. Nothing is saved until you confirm.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={onSelectAll} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium">
+          <button type="button" onClick={onSelectAll} className="btn btn-sm btn-glass">
             Select all valid
           </button>
-          <button type="button" onClick={onClear} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium">
+          <button type="button" onClick={onClear} className="btn btn-sm btn-glass">
             Deselect all
           </button>
-          <button type="button" onClick={onSkip} className="rounded-full border border-line px-3 py-1.5 text-xs font-medium">
+          <button type="button" onClick={onSkip} className="btn btn-sm btn-glass">
             Skip duplicates
           </button>
         </div>
       </div>
       {rows.length === 0 ? (
-        <p className="rounded-2xl border border-line bg-[#10182a] px-4 py-6 text-sm text-muted">No accounts were found in this export.</p>
+        <p className="card px-4 py-6 text-[13px] text-muted">No accounts were found in this export.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="group-list">
           {rows.map((item) => (
             <li key={item.id}>
-              <label className="flex items-start gap-3 rounded-2xl border border-line bg-[#10182a] px-3 py-3">
+              <label className="group-row items-start py-3">
                 <input
                   type="checkbox"
                   className="mt-1"
@@ -550,11 +547,11 @@ function PreviewPanel({
           type="button"
           onClick={onConfirm}
           disabled={selectedCount === 0 || saving}
-          className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+          className="btn btn-accent"
         >
           {saving ? 'Saving…' : 'Import Selected Accounts'}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+        <button type="button" onClick={onCancel} className="btn btn-glass">
           Cancel
         </button>
       </ActionRow>
@@ -583,28 +580,28 @@ function ResultPanel({
     ['Failed saves', result.failed],
   ] as const
   return (
-    <section className="space-y-3 rounded-2xl border border-line bg-[#10182a] p-4" role="status">
-      <h2 className="text-sm font-semibold">Import review</h2>
+    <section className="space-y-3 card p-4" role="status">
+      <h2 className="text-[14px] font-semibold">Import review</h2>
       <dl className="grid gap-2 sm:grid-cols-2">
         {lines.map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-line px-3 py-2">
+          <div key={label} className="well px-3 py-2">
             <dt className="text-[11px] text-muted">{label}</dt>
             <dd className="text-lg font-semibold tracking-tight">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className="text-sm leading-6 text-muted">
+      <p className="text-[13px] leading-6 text-muted">
         {result.imported === 1 ? '1 account was saved on this device.' : result.imported > 1 ? `${result.imported} accounts were saved on this device.` : 'No accounts were saved.'}
       </p>
       {result.failed > 0 ? <p role="alert" className="text-sm leading-6 text-danger">{result.failed === 1 ? '1 selected account could not be saved.' : `${result.failed} selected accounts could not be saved.`}</p> : null}
       <ActionRow>
-        <button type="button" onClick={onDashboard} className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white">
+        <button type="button" onClick={onDashboard} className="btn btn-accent">
           Back to Dashboard
         </button>
-        <button type="button" onClick={onViewImported} className="rounded-full border border-line px-4 py-2 text-sm font-medium">
+        <button type="button" onClick={onViewImported} className="btn btn-glass">
           View Imported Accounts
         </button>
-        <button type="button" onClick={onAgain} className="rounded-full border border-line px-4 py-2 text-sm font-medium text-muted">
+        <button type="button" onClick={onAgain} className="btn btn-glass">
           Start Another Import
         </button>
       </ActionRow>
@@ -617,23 +614,23 @@ function StatusBadge({ status }: { status: ImportRowStatus }) {
     status === 'valid' ? 'Ready' : status === 'duplicate' ? 'Duplicate' : status === 'warning' ? 'Warning' : status === 'unsupported' ? 'Unsupported' : 'Invalid'
   const tone =
     status === 'valid'
-      ? 'bg-[#123d32] text-[#34d399]'
+      ? 'capsule-good'
       : status === 'invalid'
-        ? 'bg-[#3a1d24] text-danger'
+        ? 'capsule-danger'
         : status === 'warning' || status === 'unsupported'
-          ? 'bg-[#3a2d16] text-warn'
-          : 'bg-white/5 text-muted'
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${tone}`}>{label}</span>
+          ? 'capsule-warn'
+          : ''
+  return <span className={`capsule ${tone}`}>{label}</span>
 }
 
 function MethodButton({ icon, title, body, onClick }: { icon: ReactNode; title: string; body: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="rounded-2xl border border-line bg-[#10182a] p-3 text-left hover:border-accent/40">
-      <span className="flex items-center gap-2 text-sm font-semibold">
-        <span className="text-accent">{icon}</span>
-        {title}
+    <button type="button" onClick={onClick} className="widget sheen flex items-start gap-3 p-3.5 text-left">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-accent/14 text-accent">{icon}</span>
+      <span className="min-w-0">
+        <span className="block text-[13px] font-semibold">{title}</span>
+        <span className="mt-0.5 block text-[12.5px] leading-5 text-muted">{body}</span>
       </span>
-      <span className="mt-1 block text-xs leading-5 text-muted">{body}</span>
     </button>
   )
 }
