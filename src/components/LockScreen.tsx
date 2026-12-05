@@ -1,7 +1,8 @@
 import { ArrowRight, Fingerprint } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { BrandMark } from '@/components/BrandMark'
+import { shake } from '@/utils/motion'
 import { checkPassword } from '@/utils/password'
 
 interface LockScreenProps {
@@ -25,6 +26,11 @@ export function LockScreen({ mode, busy, error, migrationCount, notice, fingerpr
   const strength = checkPassword(password)
   const shownError = localError || error
   const steps = password ? STRENGTH_STEPS[strength.label] : 0
+  const formRef = useRef<HTMLFormElement | null>(null)
+
+  useEffect(() => {
+    if (shownError) shake(formRef.current)
+  }, [shownError])
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -49,7 +55,7 @@ export function LockScreen({ mode, busy, error, migrationCount, notice, fingerpr
 
   return (
     <div className="flex min-h-full items-center justify-center py-2">
-      <form className="sheet rim w-full max-w-[380px] px-5 pt-6 pb-5" onSubmit={submit} autoComplete="off">
+      <form ref={formRef} className="sheet rim w-full max-w-[380px] px-5 pt-6 pb-5" onSubmit={submit} autoComplete="off">
         <div className="text-center">
           <div className="flex justify-center">
             <BrandMark size="lg" />

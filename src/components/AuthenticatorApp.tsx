@@ -10,6 +10,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { DashboardFrame } from '@/components/DashboardHome'
 import type { DashboardView } from '@/components/DashboardHome'
 import { EmptyState } from '@/components/EmptyState'
+import { useFlipList } from '@/hooks/useFlipList'
 import { LockScreen } from '@/components/LockScreen'
 import { SearchBar } from '@/components/SearchBar'
 import { SettingsPanel } from '@/components/SettingsPanel'
@@ -195,6 +196,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
     () => sortAccounts(filterAccounts(accounts, { query, category: categoryFilter, favorites: favoritesOnly }), sortMode),
     [accounts, categoryFilter, favoritesOnly, query, sortMode],
   )
+  const flipRef = useFlipList<HTMLDivElement>(visible.map((account) => account.id).join(','))
   const canReorder = sortMode === 'manual' && query.trim() === '' && categoryFilter === '' && !favoritesOnly
 
   const selected = screen.name === 'details' ? accounts.find((account) => account.id === screen.accountId) : undefined
@@ -429,24 +431,24 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       <SearchBar value={query} onChange={setQuery} shortcut />
       {gate === 'unlocked' ? <LoginAssistant surface="popup" accounts={accounts} quiet enabled={assistReady} /> : null}
       {surface === 'popup' && editMode ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="motion-rise flex flex-wrap items-center gap-1.5">
           <button type="button" className={selecting ? 'chip chip-on' : 'chip'} onClick={() => { setSelecting((current) => !current); setSelectedIds([]) }}>
             {selecting ? 'Done' : 'Select'}
           </button>
           {selecting ? (
             <>
-              <button type="button" className="btn btn-sm btn-danger" onClick={() => void removeSelected()}>
+              <button type="button" className="motion-pop btn btn-sm btn-danger" onClick={() => void removeSelected()}>
                 Remove selected
               </button>
               <input
                 aria-label="Group for selected accounts"
-                className="field h-7 w-24 rounded-full text-xs"
+                className="motion-pop field h-7 w-24 rounded-full text-xs"
                 value={bulkGroup}
                 maxLength={32}
                 placeholder="Group"
                 onChange={(event) => setBulkGroup(event.target.value)}
               />
-              <button type="button" className="btn btn-sm btn-glass" onClick={() => void assignGroup()}>
+              <button type="button" className="motion-pop btn btn-sm btn-glass" onClick={() => void assignGroup()}>
                 Assign
               </button>
             </>
@@ -478,7 +480,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           }
         />
       ) : (
-        <div className="group-list">
+        <div ref={flipRef} className="group-list">
           {visible.map((account) => (
             <AccountCard
               key={account.id}

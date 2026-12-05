@@ -185,7 +185,7 @@ async function openRoundedPopup(tab: chrome.tabs.Tab) {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [0] },
       func: togglePopupFrame,
-      args: [POPUP_FRAME_ID, `${chrome.runtime.getURL('popup.html')}?open=${nonce}`],
+      args: [POPUP_FRAME_ID, `${chrome.runtime.getURL('popup.html')}?open=${nonce}`, await popupBase()],
     })
   } catch {
     popupOpens.delete(tab.id)
@@ -193,7 +193,19 @@ async function openRoundedPopup(tab: chrome.tabs.Tab) {
   }
 }
 
-function togglePopupFrame(frameId: string, popupUrl: string) {
+// The frame shows this colour for the moment before the popup paints, so it must match the theme.
+const SETTINGS_STORAGE_KEY = 'securekey.settings.v1'
+
+async function popupBase(): Promise<string> {
+  try {
+    const stored: unknown = (await chrome.storage.local.get(SETTINGS_STORAGE_KEY))[SETTINGS_STORAGE_KEY]
+    return isRecord(stored) && stored.theme === 'light' ? '#dfdfe4' : '#111113'
+  } catch {
+    return '#111113'
+  }
+}
+
+function togglePopupFrame(frameId: string, popupUrl: string, base: string) {
   const existing = document.getElementById(frameId)
   if (existing) {
     existing.dispatchEvent(new Event('securekey-close'))
@@ -217,16 +229,37 @@ function togglePopupFrame(frameId: string, popupUrl: string) {
     'border-radius:24px',
     'overflow:hidden',
     'z-index:2147483647',
-    'background:#08090d',
+    `background:${base}`,
     'box-shadow:0 24px 80px rgba(0,0,0,.45)',
+    'transform-origin:top right',
   ]
     .map((rule) => `${rule}!important`)
     .join(';')
+  // The frame itself appears at once: Chrome only lets clicks in after it has been
+  // fully visible for a moment, so fading it in would make the first click wait.
+  // The popup animates its own content instead. Closing fades out.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  let closing = false
   const close = () => {
+    if (closing) return
+    closing = true
     document.removeEventListener('keydown', onKey, true)
     document.removeEventListener('pointerdown', onPointer, true)
     frame.removeEventListener('securekey-close', close)
-    frame.remove()
+    if (reduce) {
+      frame.remove()
+      return
+    }
+    frame
+      .animate(
+        [
+          { opacity: 1, transform: 'none' },
+          { opacity: 0, transform: 'translateY(-4px) scale(0.97)' },
+        ],
+        { duration: 140, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+      )
+      .finished.catch(() => undefined)
+      .finally(() => frame.remove())
   }
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') close()

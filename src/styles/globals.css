@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 /*
- * One material system for the popup and the dashboard.
- * Layers from back to front: wallpaper, window glass, card glass, recessed well.
+ * One material system for the popup and the dashboard, after the macOS Control Center.
+ * Layers from back to front: smoke backdrop, window glass, tile glass, recessed well.
+ * No coloured light in the backdrop: depth comes from neutral smoke, thick glass edges and shadow.
  * Each layer has its own fill and edge so nested surfaces never blend together.
  * Fonts are the system ones: SF Pro on macOS, Segoe UI on Windows. Nothing loads from the network.
  */
@@ -10,11 +11,11 @@
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
-  --color-ink: #0b0c10;
-  --color-panel: #17191f;
-  --color-card: #1e2128;
+  --color-ink: #0f0f11;
+  --color-panel: #1c1c1f;
+  --color-card: #232326;
   --color-line: rgba(255, 255, 255, 0.11);
-  --color-muted: #a3a3ad;
+  --color-muted: #9d9da5;
   --color-text: #f5f5f7;
   --color-accent: #0a84ff;
   --color-good: #30d158;
@@ -24,36 +25,46 @@
 }
 
 :root {
-  --wall-base: #08090d;
-  --wall-a: rgba(36, 92, 232, 0.62);
-  --wall-b: rgba(14, 138, 128, 0.46);
-  --wall-c: rgba(214, 106, 44, 0.34);
-  --grain-opacity: 0.07;
-  --glass-window: rgba(22, 24, 30, 0.5);
+  /* Smoke: neutral, slow, and only a little lighter than the base. */
+  --wall-base: #111113;
+  --wall-a: rgba(255, 255, 255, 0.1);
+  --wall-b: rgba(255, 255, 255, 0.045);
+  --wall-c: rgba(196, 196, 206, 0.07);
+  --grain-opacity: 0.06;
+  --glass-window: rgba(32, 32, 36, 0.56);
   --glass-side: rgba(255, 255, 255, 0.045);
-  --glass-sheet: rgba(30, 32, 39, 0.74);
-  --glass-dock: rgba(28, 30, 37, 0.58);
-  --glass-card: rgba(255, 255, 255, 0.072);
-  --glass-card-hover: rgba(255, 255, 255, 0.105);
-  --glass-control: rgba(255, 255, 255, 0.1);
-  --glass-control-hover: rgba(255, 255, 255, 0.16);
-  --glass-well: rgba(0, 0, 0, 0.26);
-  --hairline: rgba(255, 255, 255, 0.1);
-  --hairline-strong: rgba(255, 255, 255, 0.17);
-  --rim: rgba(255, 255, 255, 0.34);
-  --specular: rgba(255, 255, 255, 0.13);
-  --sheen: rgba(255, 255, 255, 0.085);
-  --selection: rgba(255, 255, 255, 0.09);
+  --glass-sheet: rgba(38, 38, 42, 0.9);
+  --glass-dock: rgba(48, 48, 52, 0.72);
+  --glass-card: rgba(255, 255, 255, 0.1);
+  --glass-card-hover: rgba(255, 255, 255, 0.135);
+  --glass-control: rgba(255, 255, 255, 0.12);
+  --glass-control-hover: rgba(255, 255, 255, 0.18);
+  --glass-well: rgba(0, 0, 0, 0.32);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --rim: rgba(255, 255, 255, 0.5);
+  --specular: rgba(255, 255, 255, 0.18);
+  --sheen: rgba(255, 255, 255, 0.07);
+  --selection: rgba(255, 255, 255, 0.08);
   --ring-track: rgba(255, 255, 255, 0.14);
-  --shadow-window: 0 40px 100px rgba(0, 0, 0, 0.55), 0 12px 32px rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.2);
-  --shadow-accent: 0 8px 20px color-mix(in srgb, var(--color-accent) 38%, transparent);
-  --backdrop: rgba(0, 0, 0, 0.34);
+  /* Thick glass edge: bright where light enters (top left) and leaves (bottom right). */
+  --rim-gradient: linear-gradient(160deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.16) 26%, rgba(255, 255, 255, 0.06) 58%, rgba(255, 255, 255, 0.32));
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.05), inset 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 0 22px rgba(255, 255, 255, 0.03);
+  --edge-strong: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.07), inset 0 0 0 1px rgba(255, 255, 255, 0.07), inset 0 0 22px rgba(255, 255, 255, 0.04);
+  /* A switched-on control is a solid white disc, like Wi-Fi in Control Center. */
+  --solid-bg: #f5f5f7;
+  --solid-fg: #111113;
+  --solid-glyph: var(--color-accent);
+  --solid-hover: 0.94;
+  --shadow-window: 0 40px 100px rgba(0, 0, 0, 0.6), 0 12px 32px rgba(0, 0, 0, 0.32);
+  --shadow-card: 0 10px 28px rgba(0, 0, 0, 0.24);
+  --shadow-accent: 0 6px 18px rgba(0, 0, 0, 0.32);
+  --backdrop: rgba(0, 0, 0, 0.4);
 }
 
 html[data-theme='light'] {
   color-scheme: light;
-  --color-ink: #f2f3f7;
+  --color-ink: #ececf0;
   --color-panel: #ffffff;
   --color-card: #ffffff;
   --color-line: rgba(0, 0, 0, 0.1);
@@ -64,31 +75,39 @@ html[data-theme='light'] {
   --color-warn: #c25e00;
   --color-danger: #d70015;
   --color-star: #e7a600;
-  --wall-base: #e7ebf1;
-  --wall-a: rgba(92, 160, 255, 0.55);
-  --wall-b: rgba(110, 214, 184, 0.46);
-  --wall-c: rgba(255, 172, 112, 0.5);
+  --wall-base: #dfdfe4;
+  --wall-a: rgba(255, 255, 255, 0.8);
+  --wall-b: rgba(255, 255, 255, 0.5);
+  --wall-c: rgba(0, 0, 0, 0.045);
   --grain-opacity: 0.05;
-  --glass-window: rgba(255, 255, 255, 0.46);
+  --glass-window: rgba(255, 255, 255, 0.5);
   --glass-side: rgba(255, 255, 255, 0.42);
-  --glass-sheet: rgba(248, 249, 251, 0.8);
-  --glass-dock: rgba(255, 255, 255, 0.62);
-  --glass-card: rgba(255, 255, 255, 0.72);
-  --glass-card-hover: rgba(255, 255, 255, 0.88);
-  --glass-control: rgba(255, 255, 255, 0.74);
-  --glass-control-hover: rgba(255, 255, 255, 0.95);
-  --glass-well: rgba(118, 118, 128, 0.11);
-  --hairline: rgba(0, 0, 0, 0.08);
-  --hairline-strong: rgba(0, 0, 0, 0.13);
+  --glass-sheet: rgba(246, 246, 248, 0.9);
+  --glass-dock: rgba(255, 255, 255, 0.66);
+  --glass-card: rgba(255, 255, 255, 0.6);
+  --glass-card-hover: rgba(255, 255, 255, 0.8);
+  --glass-control: rgba(255, 255, 255, 0.7);
+  --glass-control-hover: rgba(255, 255, 255, 0.92);
+  --glass-well: rgba(118, 118, 128, 0.12);
+  --hairline: rgba(0, 0, 0, 0.07);
+  --hairline-strong: rgba(0, 0, 0, 0.12);
   --rim: rgba(255, 255, 255, 0.95);
   --specular: rgba(255, 255, 255, 0.9);
-  --sheen: rgba(255, 255, 255, 0.6);
-  --selection: rgba(0, 0, 0, 0.055);
+  --sheen: rgba(255, 255, 255, 0.55);
+  --selection: rgba(0, 0, 0, 0.05);
   --ring-track: rgba(0, 0, 0, 0.1);
-  --shadow-window: 0 40px 100px rgba(36, 48, 80, 0.22), 0 12px 32px rgba(36, 48, 80, 0.1);
-  --shadow-card: 0 8px 22px rgba(36, 48, 80, 0.08);
-  --shadow-accent: 0 8px 18px color-mix(in srgb, var(--color-accent) 28%, transparent);
-  --backdrop: rgba(232, 236, 242, 0.4);
+  --rim-gradient: linear-gradient(160deg, #fff, rgba(255, 255, 255, 0.5) 28%, rgba(255, 255, 255, 0.22) 60%, rgba(255, 255, 255, 0.9));
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.05), inset 0 0 22px rgba(255, 255, 255, 0.4);
+  --edge-strong: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255, 255, 255, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 0 22px rgba(255, 255, 255, 0.45);
+  /* In light mode a switched-on control is blue with a white glyph, as on macOS. */
+  --solid-bg: var(--color-accent);
+  --solid-fg: #fff;
+  --solid-glyph: #fff;
+  --solid-hover: 1.08;
+  --shadow-window: 0 40px 100px rgba(0, 0, 0, 0.18), 0 12px 32px rgba(0, 0, 0, 0.08);
+  --shadow-card: 0 8px 22px rgba(0, 0, 0, 0.07);
+  --shadow-accent: 0 6px 16px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  --backdrop: rgba(226, 226, 232, 0.45);
 }
 
 @layer base {
@@ -180,22 +199,20 @@ html[data-surface="dashboard"] #root {
   overflow: hidden;
 }
 
-/* Wallpaper: three soft light fields that drift slowly, with fine grain so the gradients never band. */
+/* Backdrop: three still patches of neutral smoke, with fine grain so nothing bands. */
 .wallpaper {
   position: absolute;
-  inset: -40px;
+  inset: 0;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
   background: var(--wall-base);
-  transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -10px), 0);
-  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+/* The smoke stays still: a moving backdrop would make every glass blur above it repaint each frame. */
 .wallpaper span {
   position: absolute;
   border-radius: 50%;
-  will-change: transform;
 }
 
 .wallpaper .wp-a {
@@ -204,7 +221,6 @@ html[data-surface="dashboard"] #root {
   width: 86vmax;
   height: 86vmax;
   background: radial-gradient(closest-side, var(--wall-a), transparent);
-  animation: drift-a 34s ease-in-out infinite alternate;
 }
 
 .wallpaper .wp-b {
@@ -213,7 +229,6 @@ html[data-surface="dashboard"] #root {
   width: 78vmax;
   height: 78vmax;
   background: radial-gradient(closest-side, var(--wall-b), transparent);
-  animation: drift-b 41s ease-in-out infinite alternate;
 }
 
 .wallpaper .wp-c {
@@ -222,7 +237,6 @@ html[data-surface="dashboard"] #root {
   width: 66vmax;
   height: 66vmax;
   background: radial-gradient(closest-side, var(--wall-c), transparent);
-  animation: drift-c 47s ease-in-out infinite alternate;
 }
 
 .wallpaper::after {
@@ -234,23 +248,6 @@ html[data-surface="dashboard"] #root {
   mix-blend-mode: overlay;
 }
 
-@keyframes drift-a {
-  to {
-    transform: translate3d(14vmax, 9vmax, 0) scale(1.12);
-  }
-}
-
-@keyframes drift-b {
-  to {
-    transform: translate3d(18vmax, -8vmax, 0) scale(0.92);
-  }
-}
-
-@keyframes drift-c {
-  to {
-    transform: translate3d(-16vmax, 12vmax, 0) scale(1.18);
-  }
-}
 
 @layer components {
   /* Glass edge: a thin rim that is brighter where light hits the top-left corner. */
@@ -265,7 +262,7 @@ html[data-surface="dashboard"] #root {
     z-index: 0;
     border-radius: inherit;
     padding: 1px;
-    background: linear-gradient(150deg, var(--rim), transparent 34%, transparent 70%, color-mix(in srgb, var(--rim) 40%, transparent));
+    background: var(--rim-gradient);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -303,6 +300,7 @@ html[data-surface="dashboard"] #root {
     height: 100%;
     min-height: 0;
     overflow: hidden;
+    overflow: clip;
     padding: 26px 24px;
   }
 
@@ -317,21 +315,22 @@ html[data-surface="dashboard"] #root {
     max-width: 1180px;
     margin-inline: auto;
     overflow: hidden;
-    border-radius: 26px;
+    border-radius: 28px;
     background: var(--glass-window);
-    backdrop-filter: blur(50px) saturate(175%);
-    box-shadow: var(--shadow-window), inset 0 0 0 1px var(--hairline);
+    backdrop-filter: blur(50px) saturate(140%);
+    box-shadow: var(--shadow-window), var(--edge-strong);
   }
 
   .side {
+    position: relative;
     display: flex;
     min-height: 0;
     flex-direction: column;
     margin: 10px 0 10px 10px;
     padding: 14px 10px 10px;
-    border-radius: 18px;
+    border-radius: 20px;
     background: var(--glass-side);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular);
+    box-shadow: var(--edge);
   }
 
   .side-label {
@@ -344,11 +343,11 @@ html[data-surface="dashboard"] #root {
   .nav-item {
     display: flex;
     width: 100%;
-    height: 32px;
+    height: 34px;
     align-items: center;
     gap: 10px;
-    padding: 0 10px;
-    border-radius: 10px;
+    padding: 0 11px;
+    border-radius: 999px;
     font-size: 13px;
     color: var(--color-text);
     text-align: left;
@@ -366,7 +365,7 @@ html[data-surface="dashboard"] #root {
 
   .nav-item.is-active {
     background: var(--glass-control-hover);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular), 0 2px 8px rgba(0, 0, 0, 0.08);
+    box-shadow: var(--edge), 0 2px 8px rgba(0, 0, 0, 0.08);
     font-weight: 600;
   }
 
@@ -409,10 +408,10 @@ html[data-surface="dashboard"] #root {
 
   .widget {
     position: relative;
-    border-radius: 20px;
+    border-radius: 24px;
     padding: 13px 14px 12px;
     background: var(--glass-card);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular), var(--shadow-card);
+    box-shadow: var(--edge), var(--shadow-card);
     transition: background-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
   }
 
@@ -429,6 +428,7 @@ html[data-surface="dashboard"] #root {
     height: 100%;
     flex-direction: column;
     overflow: hidden;
+    overflow: clip;
     border-radius: 24px;
   }
 
@@ -493,19 +493,19 @@ html[data-surface="dashboard"] #root {
     gap: 6px;
     margin: 0 12px 12px;
     padding: 6px;
-    border-radius: 22px;
+    border-radius: 999px;
     background: var(--glass-dock);
-    backdrop-filter: blur(28px) saturate(190%);
-    box-shadow: inset 0 0 0 1px var(--hairline-strong), inset 0 1px 0 var(--specular), 0 14px 34px rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(28px) saturate(150%);
+    box-shadow: var(--edge-strong), 0 14px 34px rgba(0, 0, 0, 0.3);
   }
 
   /* Surfaces */
   .card,
   .glass {
     position: relative;
-    border-radius: 18px;
+    border-radius: 22px;
     background: var(--glass-card);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular), var(--shadow-card);
+    box-shadow: var(--edge), var(--shadow-card);
   }
 
   .well {
@@ -516,10 +516,10 @@ html[data-surface="dashboard"] #root {
 
   .sheet {
     position: relative;
-    border-radius: 22px;
+    border-radius: 28px;
     background: var(--glass-sheet);
-    backdrop-filter: blur(44px) saturate(180%);
-    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.42), inset 0 0 0 1px var(--hairline-strong), inset 0 1px 0 var(--specular);
+    backdrop-filter: blur(44px) saturate(140%);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.42), var(--edge-strong);
   }
 
   .sheet-full {
@@ -532,9 +532,9 @@ html[data-surface="dashboard"] #root {
   .group-list {
     position: relative;
     overflow: hidden;
-    border-radius: 16px;
+    border-radius: 22px;
     background: var(--glass-card);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular), var(--shadow-card);
+    box-shadow: var(--edge), var(--shadow-card);
   }
 
   .group-row {
@@ -634,7 +634,7 @@ html[data-surface="dashboard"] #root {
   .btn-glass {
     background: var(--glass-control);
     color: var(--color-text);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular), 0 1px 2px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--edge), 0 1px 2px rgba(0, 0, 0, 0.1);
   }
 
   .btn-glass:hover:not(:disabled) {
@@ -642,15 +642,17 @@ html[data-surface="dashboard"] #root {
   }
 
   .btn-accent {
-    color: #fff;
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 52%),
-      var(--color-accent);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.4), var(--shadow-accent);
+    color: var(--solid-fg);
+    background: var(--solid-bg);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(0, 0, 0, 0.08), var(--shadow-accent);
+  }
+
+  .btn-accent svg {
+    color: var(--solid-glyph);
   }
 
   .btn-accent:hover:not(:disabled) {
-    filter: brightness(1.08);
+    filter: brightness(var(--solid-hover));
   }
 
   .btn-danger {
@@ -689,7 +691,7 @@ html[data-surface="dashboard"] #root {
     border-radius: 999px;
     color: var(--color-text);
     background: var(--glass-control);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular), 0 1px 2px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--edge), 0 1px 2px rgba(0, 0, 0, 0.1);
     transition: background-color 140ms ease, transform 120ms ease, color 140ms ease;
   }
 
@@ -723,9 +725,9 @@ html[data-surface="dashboard"] #root {
 
   .icon-btn[aria-pressed='true']:not(.is-star),
   .icon-btn[aria-pressed='true']:not(.is-star):hover {
-    color: #fff;
-    background: var(--color-accent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--shadow-accent);
+    color: var(--solid-glyph);
+    background: var(--solid-bg);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), var(--shadow-accent);
   }
 
   /* Fields */
@@ -734,9 +736,9 @@ html[data-surface="dashboard"] #root {
     width: 100%;
     min-width: 0;
     height: 34px;
-    padding: 0 11px;
+    padding: 0 12px;
     border: 0;
-    border-radius: 10px;
+    border-radius: 12px;
     color: var(--color-text);
     background: var(--glass-well);
     box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 2px rgba(0, 0, 0, 0.14);
@@ -799,8 +801,8 @@ html[data-surface="dashboard"] #root {
     border: 0;
     border-radius: 999px;
     color: var(--color-text);
-    background: var(--glass-well);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 2px rgba(0, 0, 0, 0.14);
+    background: var(--glass-card);
+    box-shadow: var(--edge);
     font-size: 13px;
     outline: none;
   }
@@ -836,14 +838,14 @@ html[data-surface="dashboard"] #root {
     grid-auto-flow: column;
     gap: 2px;
     padding: 3px;
-    border-radius: 12px;
+    border-radius: 999px;
     background: var(--glass-well);
     box-shadow: inset 0 0 0 1px var(--hairline);
   }
 
   .seg-item {
     height: 28px;
-    border-radius: 9px;
+    border-radius: 999px;
     font-size: 13px;
     font-weight: 500;
     color: var(--color-muted);
@@ -858,7 +860,7 @@ html[data-surface="dashboard"] #root {
     color: var(--color-text);
     font-weight: 600;
     background: var(--glass-control-hover);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular), 0 2px 6px rgba(0, 0, 0, 0.16);
+    box-shadow: var(--edge), 0 2px 6px rgba(0, 0, 0, 0.16);
   }
 
   /* Switch */
@@ -885,7 +887,7 @@ html[data-surface="dashboard"] #root {
   }
 
   .switch.is-on {
-    background: var(--color-good);
+    background: var(--color-accent);
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
   }
 
@@ -945,12 +947,12 @@ html[data-surface="dashboard"] #root {
     font-weight: 600;
     color: var(--color-text);
     background: var(--glass-control);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular);
+    box-shadow: var(--edge);
   }
 
   .chip-on {
-    color: #fff;
-    background: var(--color-accent);
+    color: var(--solid-fg);
+    background: var(--solid-bg);
   }
 
   /* A small floating notice, like the volume and copy notices on a Mac. */
@@ -969,7 +971,7 @@ html[data-surface="dashboard"] #root {
     color: var(--color-text);
     background: var(--glass-sheet);
     backdrop-filter: blur(30px) saturate(180%);
-    box-shadow: inset 0 0 0 1px var(--hairline-strong), inset 0 1px 0 var(--specular), 0 16px 40px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--edge-strong), 0 16px 40px rgba(0, 0, 0, 0.3);
     transform: translateX(-50%);
     animation: hud-in 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
   }
@@ -1122,7 +1124,7 @@ html[data-surface="dashboard"] #root {
     font-weight: 600;
     color: var(--color-text);
     background: var(--glass-control);
-    box-shadow: inset 0 0 0 1px var(--hairline), inset 0 1px 0 var(--specular);
+    box-shadow: var(--edge);
     transition: background-color 140ms ease, transform 120ms ease, color 140ms ease;
   }
 
@@ -1195,9 +1197,6 @@ html[data-surface="dashboard"] #root {
     animation: none !important;
   }
 
-  .wallpaper {
-    transform: none;
-  }
 }
 
 @layer components {
@@ -1266,4 +1265,376 @@ html[data-surface="dashboard"] #root {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+@layer components {
+  /* Every glass tile gets the thick edge ring. It sits on top, so it needs no z-index games. */
+  .card::before,
+  .glass::before,
+  .widget::before,
+  .group-list::before,
+  .dock::before,
+  .sheet::before,
+  .side::before,
+  .dash-window::before,
+  .popup-body .group-list .group-row::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--rim-gradient);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Popup accounts: one tile per account, like Notification Center. */
+  .popup-body .group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow: visible;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .popup-body .group-list::before {
+    display: none;
+  }
+
+  .popup-body .group-list .group-row {
+    min-height: 58px;
+    padding: 8px 8px 8px 10px;
+    border-radius: 22px;
+    background: var(--glass-card);
+    box-shadow: var(--edge);
+  }
+
+  .popup-body .group-list .group-row:hover {
+    background: var(--glass-card-hover);
+  }
+
+  .popup-accounts {
+    padding-bottom: 4px;
+  }
+
+  /* Small round controls read as Control Center buttons: a glass disc with an edge. */
+  .copy-btn.is-icon,
+  .icon-btn:not(.icon-btn-bare) {
+    box-shadow: var(--edge-strong), 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+}
+
+/*
+ * Motion. Everything that appears after a click or an event eases in; every control
+ * answers a press with a quick squeeze and springs back. Only transform and opacity
+ * move, so the compositor does the work. Entrances use backwards fill, so nothing
+ * keeps a transform afterwards (which would trap fixed children such as the HUD).
+ * prefers-reduced-motion switches all of it off (see the media query above).
+ */
+:root {
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+
+@keyframes sk-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+
+/* Screens only fade: a transform here would move fixed children such as the HUD while it plays. */
+@keyframes sk-view {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sk-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+@keyframes sk-bounce {
+  0% {
+    transform: scale(0.7);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes sk-zoom {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+@keyframes sk-zoom-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes sk-sheet-up {
+  from {
+    opacity: 0.4;
+    transform: translateY(36px);
+  }
+}
+
+@keyframes sk-sheet-down {
+  to {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@keyframes sk-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sk-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The popup's own content settles in from the toolbar corner. */
+@keyframes sk-shell {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.975);
+  }
+}
+
+@keyframes sk-code {
+  from {
+    opacity: 0;
+    transform: translateY(-30%);
+  }
+}
+
+@layer components {
+  /* Messages, notes and errors that show up after something happens. */
+  [role='alert']:not(.sr-only):not(.hud),
+  [role='status']:not(.sr-only):not(.hud),
+  .note,
+  .motion-rise {
+    animation: sk-rise 220ms var(--ease-out) backwards;
+  }
+
+  .motion-pop {
+    animation: sk-pop 240ms var(--ease-spring) backwards;
+  }
+
+  html[data-surface='popup'] .popup-shell {
+    transform-origin: top right;
+    animation: sk-shell 220ms var(--ease-out) backwards;
+  }
+
+  /* A new screen in the popup or the dashboard. */
+  .popup-body > *,
+  .dash-scroll > * {
+    animation: sk-view 220ms var(--ease-out) backwards;
+  }
+
+  /* Accounts arrive one after another, quickly. */
+  .popup-body .group-list > *,
+  .widget-grid > * {
+    animation: sk-rise 260ms var(--ease-out) backwards;
+  }
+
+  .popup-body .group-list > :nth-child(2),
+  .widget-grid > :nth-child(2) {
+    animation-delay: 20ms;
+  }
+
+  .popup-body .group-list > :nth-child(3),
+  .widget-grid > :nth-child(3) {
+    animation-delay: 40ms;
+  }
+
+  .popup-body .group-list > :nth-child(4),
+  .widget-grid > :nth-child(4) {
+    animation-delay: 60ms;
+  }
+
+  .popup-body .group-list > :nth-child(5),
+  .widget-grid > :nth-child(5) {
+    animation-delay: 80ms;
+  }
+
+  .popup-body .group-list > :nth-child(n + 6),
+  .widget-grid > :nth-child(n + 6) {
+    animation-delay: 100ms;
+  }
+
+  /* Sheets: the lock card, confirmations and the add form zoom in on a spring. */
+  .sheet {
+    animation: sk-zoom 280ms var(--ease-spring) backwards;
+  }
+
+  dialog[open] .sheet-full {
+    animation: sk-sheet-up 300ms var(--ease-out) backwards;
+  }
+
+  dialog[open]::backdrop {
+    animation: sk-fade 200ms ease backwards;
+  }
+
+  dialog[data-closing] .sheet {
+    animation: sk-zoom-out 150ms var(--ease-in) forwards;
+  }
+
+  dialog[data-closing] .sheet-full {
+    animation: sk-sheet-down 150ms var(--ease-in) forwards;
+  }
+
+  dialog[data-closing]::backdrop {
+    animation: sk-fade-out 150ms ease forwards;
+  }
+
+  /* A new code rolls in from above every 30 seconds. */
+  .otp-hero,
+  .otp-digit {
+    animation: sk-code 300ms var(--ease-out) backwards;
+  }
+
+  /* Controls: a soft hover, a quick squeeze on press, a spring on release. */
+  .btn,
+  .icon-btn,
+  .copy-btn,
+  .chip,
+  .nav-item,
+  .seg-item {
+    transition:
+      transform 360ms var(--ease-spring),
+      background-color 160ms ease,
+      box-shadow 220ms ease,
+      color 160ms ease,
+      filter 160ms ease,
+      opacity 160ms ease;
+  }
+
+  .btn-glass:hover:not(:disabled),
+  .copy-btn:hover:not(:disabled),
+  .icon-btn:not(.icon-btn-bare):hover:not(:disabled) {
+    box-shadow: var(--edge-strong), 0 6px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  .btn-accent:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+
+  .btn:active:not(:disabled),
+  .copy-btn:active:not(:disabled),
+  .chip:active {
+    transform: scale(0.95);
+    transition-duration: 90ms;
+  }
+
+  .icon-btn:active:not(:disabled) {
+    transform: scale(0.86);
+    transition-duration: 90ms;
+  }
+
+  .nav-item:active {
+    transform: scale(0.97);
+    transition-duration: 90ms;
+  }
+
+  .widget {
+    transition: background-color 200ms ease, transform 360ms var(--ease-spring), box-shadow 220ms ease;
+  }
+
+  .popup-body .group-list .group-row {
+    transition: background-color 160ms ease;
+  }
+
+  /* Things that switch on get a small bounce: copied, favourite, pressed. */
+  .copy-btn.is-done svg,
+  .icon-btn.is-star.text-star svg,
+  .icon-btn[aria-pressed='true'] svg {
+    animation: sk-bounce 360ms var(--ease-spring);
+  }
+
+  /* Switch: the knob stretches while held, like on a Mac or iPhone. */
+  .switch span {
+    transition: transform 320ms var(--ease-spring), width 180ms var(--ease-out);
+  }
+
+  .switch:active span,
+  :active > .switch span {
+    width: 24px;
+  }
+
+  .switch.is-on:active span,
+  :active > .switch.is-on span {
+    transform: translateX(12px);
+  }
+
+  /* Segmented control: one glass pill slides to the chosen side. */
+  .seg {
+    position: relative;
+  }
+
+  .seg::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 8px) / 2);
+    border-radius: 999px;
+    background: var(--glass-control-hover);
+    box-shadow: var(--edge), 0 2px 6px rgba(0, 0, 0, 0.16);
+    transition: transform 360ms var(--ease-spring);
+  }
+
+  .seg:has(> :nth-child(3))::before {
+    width: calc((100% - 10px) / 3);
+  }
+
+  .seg:has(> :nth-child(2)[aria-selected='true'])::before {
+    transform: translateX(calc(100% + 2px));
+  }
+
+  .seg:has(> :nth-child(3)[aria-selected='true'])::before {
+    transform: translateX(calc(200% + 4px));
+  }
+
+  .seg:not(:has(> [aria-selected='true']))::before {
+    opacity: 0;
+  }
+
+  .seg-item {
+    position: relative;
+    z-index: 1;
+  }
+
+  .seg-item[aria-selected='true'] {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+.frame-guard {
+  animation: sk-rise 200ms var(--ease-out) backwards;
 }
