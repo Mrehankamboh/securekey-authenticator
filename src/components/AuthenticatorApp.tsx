@@ -424,7 +424,8 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   }
 
   const list = (
-    <div className="space-y-2.5">
+    <div className="popup-list">
+      <div className="popup-fixed">
       <SearchBar value={query} onChange={setQuery} shortcut />
       {gate === 'unlocked' ? <LoginAssistant surface="popup" accounts={accounts} quiet enabled={assistReady} /> : null}
       {surface === 'popup' && editMode ? (
@@ -465,6 +466,8 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           {loadError}
         </p>
       ) : null}
+      </div>
+      <div className="popup-accounts">
       {visible.length === 0 ? (
         <EmptyState
           title={accounts.length === 0 ? 'No accounts yet' : 'No matching accounts'}
@@ -493,6 +496,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
           ))}
         </div>
       )}
+      </div>
     </div>
   )
 
@@ -728,7 +732,7 @@ function PopupFrame({
           </button>
         </div>
       </header>
-      <div className={showDock ? 'popup-body has-dock' : 'popup-body'}>{children}</div>
+      <div className="popup-body">{children}</div>
       {showDock ? (
         <footer className="dock">
           <button type="button" aria-pressed={editMode} aria-label="Edit" title={editMode ? 'Finish editing' : 'Edit, reorder, or group accounts'} onClick={onToggleEdit} className="icon-btn icon-btn-bare">

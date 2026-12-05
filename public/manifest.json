@@ -8,16 +8,21 @@
   "optional_host_permissions": ["https://*/*", "http://*/*"],
   "minimum_chrome_version": "120",
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'self'; img-src 'self' data: blob:; style-src 'self'; media-src 'self' blob:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'"
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; worker-src 'self'; img-src 'self' data: blob:; style-src 'self'; media-src 'self' blob:; connect-src 'self'; form-action 'none'; frame-ancestors *"
   },
   "action": {
     "default_title": "SecureKey Authenticator",
-    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
     }
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["popup.html"],
+      "matches": ["https://*/*", "http://*/*"]
+    }
+  ],
   "background": {
     "service_worker": "background/service-worker.js",
     "type": "module"

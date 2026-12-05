@@ -8,6 +8,12 @@ const SCRIPT_FILE = 'content/login-assistant.js'
 const OPTIONAL_ORIGINS = ['https://*/*', 'http://*/*']
 const OFFSCREEN_PAGE = 'offscreen.html'
 const TOP_FRAME = { frameId: 0 }
+const POPUP_FRAME_ID = 'securekey-popup-frame'
+const popupOpens = new Map<number, { nonce: string; expires: number }>()
+
+chrome.action.onClicked.addListener((tab) => {
+  void openRoundedPopup(tab)
+})
 
 chrome.runtime.onInstalled.addListener(() => {
   void syncContentScript()
@@ -33,6 +39,10 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   }
   if (!fromExtensionPage(sender)) return false
 
+  if (message.type === 'POPUP_CLAIM') {
+    sendResponse({ ok: claimPopup(sender.tab?.id, message.nonce) })
+    return false
+  }
   if (message.type === 'SECUREKEY_STATUS') {
     void inspectActiveTab().then(sendResponse)
     return true
@@ -151,6 +161,95 @@ async function refreshAssistant() {
       persistAcrossSessions: false,
     },
   ])
+}
+
+const POPUP_OPEN_MS = 15_000
+
+async function openRoundedPopup(tab: chrome.tabs.Tab) {
+  const url = tab.url ?? ''
+  const injectable = tab.id !== undefined && (url.startsWith('https://') || url.startsWith('http://'))
+  if (!injectable || tab.id === undefined) {
+    await openPopupWindow()
+    return
+  }
+  const nonce = randomNonce()
+  popupOpens.set(tab.id, { nonce, expires: Date.now() + POPUP_OPEN_MS })
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id, frameIds: [0] },
+      func: togglePopupFrame,
+      args: [POPUP_FRAME_ID, `${chrome.runtime.getURL('popup.html')}?open=${nonce}`],
+    })
+  } catch {
+    popupOpens.delete(tab.id)
+    await openPopupWindow()
+  }
+}
+
+function togglePopupFrame(frameId: string, popupUrl: string) {
+  const existing = document.getElementById(frameId)
+  if (existing) {
+    existing.dispatchEvent(new Event('securekey-close'))
+    return
+  }
+  const frame = document.createElement('iframe')
+  frame.id = frameId
+  frame.title = 'SecureKey'
+  frame.src = popupUrl
+  frame.style.cssText = [
+    'position:fixed',
+    'top:12px',
+    'right:12px',
+    'width:400px',
+    'height:560px',
+    'max-height:calc(100vh - 24px)',
+    'border:0',
+    'border-radius:24px',
+    'overflow:hidden',
+    'z-index:2147483647',
+    'background:#08090d',
+    'box-shadow:0 24px 80px rgba(0,0,0,.45)',
+  ]
+    .map((rule) => `${rule}!important`)
+    .join(';')
+  const close = () => {
+    document.removeEventListener('keydown', onKey, true)
+    document.removeEventListener('pointerdown', onPointer, true)
+    frame.removeEventListener('securekey-close', close)
+    frame.remove()
+  }
+  const onKey = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') close()
+  }
+  const onPointer = (event: Event) => {
+    if (event.target !== frame) close()
+  }
+  frame.addEventListener('securekey-close', close)
+  document.addEventListener('keydown', onKey, true)
+  document.addEventListener('pointerdown', onPointer, true)
+  ;(document.documentElement ?? document.body).append(frame)
+}
+
+function claimPopup(tabId: number | undefined, nonce: unknown) {
+  if (tabId === undefined || typeof nonce !== 'string') return false
+  const open = popupOpens.get(tabId)
+  popupOpens.delete(tabId)
+  return open !== undefined && open.nonce === nonce && Date.now() <= open.expires
+}
+
+function randomNonce() {
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function openPopupWindow() {
+  const url = chrome.runtime.getURL('popup.html')
+  try {
+    await chrome.windows.create({ url, type: 'popup', width: 420, height: 600, focused: true })
+  } catch {
+    await chrome.tabs.create({ url })
+  }
 }
 
 void syncContentScript()

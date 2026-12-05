@@ -78,16 +78,15 @@ try {
   const worker = readFileSync(join(root, 'src/background/service-worker.ts'), 'utf8')
   const exposed = (manifest.web_accessible_resources ?? []).flatMap((entry) => entry.resources ?? [])
   check(
-    'websites cannot load or frame extension pages',
-    manifest.content_security_policy.extension_pages.includes("frame-ancestors 'none'") &&
-      !exposed.some((resource) => /\.html$|^\*|assets|icons/.test(resource)),
+    'a website can frame only the popup page',
+    exposed.length === 1 && exposed[0] === 'popup.html' && !content.includes('securekey-popup-frame'),
   )
   check(
-    'the toolbar opens Chrome\'s own popup, never a frame inside the page',
-    manifest.action.default_popup === 'popup.html' &&
-      !worker.includes('createElement(') &&
-      !worker.includes('chrome.action.onClicked') &&
-      !content.includes("getURL('popup.html')"),
+    'the toolbar opens a rounded frame after a one-time claim',
+    worker.includes('securekey-popup-frame') &&
+      worker.includes('border-radius:24px') &&
+      worker.includes('POPUP_CLAIM') &&
+      worker.includes('chrome.action.onClicked'),
   )
 } finally {
   await server.close()
