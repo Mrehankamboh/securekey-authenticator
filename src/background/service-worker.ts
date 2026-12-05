@@ -185,11 +185,27 @@ async function openRoundedPopup(tab: chrome.tabs.Tab) {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [0] },
       func: togglePopupFrame,
-      args: [POPUP_FRAME_ID, `${chrome.runtime.getURL('popup.html')}?open=${nonce}`, await popupBase()],
+      args: [POPUP_FRAME_ID, `${chrome.runtime.getURL('popup.html')}?open=${nonce}`, await runId(), await popupBase()],
     })
   } catch {
     popupOpens.delete(tab.id)
     await openPopupWindow()
+  }
+}
+
+// Changes each time SecureKey is reloaded or updated (session storage is cleared then),
+// but not when Chrome merely restarts this worker after it was idle.
+const RUN_KEY = 'securekey.run.v1'
+
+async function runId(): Promise<string> {
+  try {
+    const stored: unknown = (await chrome.storage.session.get(RUN_KEY))[RUN_KEY]
+    if (typeof stored === 'string' && stored) return stored
+    const fresh = randomNonce()
+    await chrome.storage.session.set({ [RUN_KEY]: fresh })
+    return fresh
+  } catch {
+    return ''
   }
 }
 
@@ -205,14 +221,20 @@ async function popupBase(): Promise<string> {
   }
 }
 
-function togglePopupFrame(frameId: string, popupUrl: string, base: string) {
+function togglePopupFrame(frameId: string, popupUrl: string, run: string, base: string) {
   const existing = document.getElementById(frameId)
   if (existing) {
-    existing.dispatchEvent(new Event('securekey-close'))
-    return
+    if (existing.dataset.run === run) {
+      existing.dispatchEvent(new Event('securekey-close'))
+      return
+    }
+    // Left over from before SecureKey was reloaded or updated: that popup no longer
+    // works, so replace it now instead of making the user click twice.
+    existing.remove()
   }
   const frame = document.createElement('iframe')
   frame.id = frameId
+  frame.dataset.run = run
   frame.title = 'SecureKey'
   // Fingerprint unlock runs WebAuthn inside this frame. Chrome allows that in a
   // frame only when the frame is given these two features before it loads.
