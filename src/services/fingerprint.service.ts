@@ -31,13 +31,14 @@ const enableFailed = 'Fingerprint unlock could not be turned on.'
 const unlockFailed = 'Fingerprint unlock could not open the vault. Use your master password.'
 const notEnabled = 'Fingerprint unlock is not turned on.'
 const ownWindow = 'This site blocks fingerprint inside the page, so SecureKey opened in its own window.'
+const blockedHere = 'Fingerprint cannot run inside this page. Use your master password.'
 
 // Inside a web page the frame gets WebAuthn from the toolbar code, but a site can
 // still switch it off for everything it holds. SecureKey's own window always has it.
 async function needOwnWindow(feature: 'publickey-credentials-get' | 'publickey-credentials-create') {
   if (frameAllows(feature)) return
-  await openInOwnWindow()
-  throw new FingerprintError(ownWindow)
+  // Say the window opened only when the background worker confirms it did.
+  throw new FingerprintError((await openInOwnWindow()) ? ownWindow : blockedHere)
 }
 
 export const fingerprintService = {
