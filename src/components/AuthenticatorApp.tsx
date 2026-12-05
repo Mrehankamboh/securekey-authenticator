@@ -286,7 +286,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
     try {
       const ready = await fingerprintService.status()
       if (!ready.enabled) {
-        setLockError('Windows fingerprint is ready. Unlock with your master password, open Settings, and tap Turn on fingerprint unlock.')
+        setLockError('Fingerprint unlock is not on yet. Unlock with your master password, open Settings, and tap Turn on fingerprint unlock.')
         return
       }
       const rows = await vaultService.unlockWithFingerprint()

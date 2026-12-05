@@ -88,6 +88,21 @@ try {
       worker.includes('POPUP_CLAIM') &&
       worker.includes('chrome.action.onClicked'),
   )
+  const guard = readFileSync(join(root, 'src/popup/frame-guard.ts'), 'utf8')
+  const popupMain = readFileSync(join(root, 'src/popup/main.tsx'), 'utf8')
+  const frameHelpers = readFileSync(join(root, 'src/utils/popup-frame.ts'), 'utf8')
+  check(
+    'the in-page popup ignores input while the page hides or covers it',
+    guard.includes('trackVisibility: true') &&
+      guard.includes('stopImmediatePropagation') &&
+      popupMain.includes('installFrameGuard()'),
+  )
+  check(
+    'fingerprint unlock works in the in-page popup or moves to its own window',
+    worker.includes("frame.allow = 'publickey-credentials-get; publickey-credentials-create'") &&
+      worker.includes("const OWN_WINDOW_MESSAGE = 'POPUP_TO_WINDOW'") &&
+      frameHelpers.includes("export const OWN_WINDOW_MESSAGE = 'POPUP_TO_WINDOW'"),
+  )
 } finally {
   await server.close()
 }

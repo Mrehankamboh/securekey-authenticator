@@ -1,6 +1,7 @@
 import { asBuffer, base64ToBytes, bytesToBase64, wipe } from '@/services/bytes'
 import { unwrapVaultKey, wrapVaultKey } from '@/services/fingerprint-crypto'
 import { sessionService } from '@/services/session.service'
+import { frameAllows, openInOwnWindow } from '@/utils/popup-frame'
 
 export const FINGERPRINT_STORAGE_KEY = 'securekey.fingerprint.v1'
 
@@ -29,6 +30,15 @@ const unavailable = 'Fingerprint unlock is not available on this device.'
 const enableFailed = 'Fingerprint unlock could not be turned on.'
 const unlockFailed = 'Fingerprint unlock could not open the vault. Use your master password.'
 const notEnabled = 'Fingerprint unlock is not turned on.'
+const ownWindow = 'This site blocks fingerprint inside the page, so SecureKey opened in its own window.'
+
+// Inside a web page the frame gets WebAuthn from the toolbar code, but a site can
+// still switch it off for everything it holds. SecureKey's own window always has it.
+async function needOwnWindow(feature: 'publickey-credentials-get' | 'publickey-credentials-create') {
+  if (frameAllows(feature)) return
+  await openInOwnWindow()
+  throw new FingerprintError(ownWindow)
+}
 
 export const fingerprintService = {
   async status(): Promise<FingerprintStatus> {
@@ -49,6 +59,7 @@ export const fingerprintService = {
 
   async enable(): Promise<void> {
     if (!(await platformAvailable())) throw new FingerprintError(unavailable)
+    await needOwnWindow('publickey-credentials-create')
     const rawKey = await sessionService.copyRawKey()
     if (!rawKey) throw new FingerprintError('Unlock SecureKey with your master password first.')
     let deviceSecret: Uint8Array | null = null
@@ -85,6 +96,7 @@ export const fingerprintService = {
     const record = await readRecord()
     if (!record) throw new FingerprintError(notEnabled)
     if (!(await platformAvailable())) throw new FingerprintError(unavailable)
+    await needOwnWindow('publickey-credentials-get')
     let deviceSecret: Uint8Array | null = null
     try {
       deviceSecret = await authenticate(record)

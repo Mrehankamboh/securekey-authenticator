@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { Popup } from '@/popup/Popup'
 import '@/styles/globals.css'
 import { installGlassPointer } from '@/utils/glass-pointer'
+import { installFrameGuard } from '@/popup/frame-guard'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Popup root is missing.')
@@ -15,6 +16,7 @@ async function mountPopup(root: HTMLElement) {
     root.replaceChildren(closedNote())
     return
   }
+  installFrameGuard()
   installGlassPointer()
   createRoot(root).render(
     <StrictMode>
