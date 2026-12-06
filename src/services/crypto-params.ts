@@ -10,4 +10,4 @@ export const SALT_BYTES = 16
 export const IV_BYTES = 12
 
 /** Close the vault after five minutes without interaction. */
-export const IDLE_LOCK_MS = 5 * 60 * 1000
+export const IDLE_LOCK_MS = 1 * 60 * 1000

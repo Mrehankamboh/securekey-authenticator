@@ -16,7 +16,7 @@ export interface AppSettings {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
-  autoLockMinutes: 5,
+  autoLockMinutes: 1,
   codeStyle: 'grouped',
   clipboardSeconds: 0,
 }

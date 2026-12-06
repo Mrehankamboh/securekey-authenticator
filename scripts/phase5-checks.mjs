@@ -138,7 +138,7 @@ try {
   )
   memory.set(settings.SETTINGS_STORAGE_KEY, JSON.stringify({ theme: 'blue', autoLockMinutes: 9, codeStyle: 'wide', clipboardSeconds: 4 }))
   const fallback = await settings.loadSettings()
-  check('invalid settings fall back', fallback.theme === 'dark' && fallback.autoLockMinutes === 5 && fallback.codeStyle === 'grouped')
+  check('invalid settings fall back', fallback.theme === 'dark' && fallback.autoLockMinutes === 1 && fallback.codeStyle === 'grouped')
   session.configureIdleLimit(60_000)
   check('auto-lock setting is used', session.isIdle(Date.now() - 60_000) === true && session.isIdle(Date.now() - 20_000) === false)
 
