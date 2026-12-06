@@ -1228,3 +1228,42 @@ html[data-surface="dashboard"] #root {
     background: var(--hairline);
   }
 }
+
+/* Shown inside the in-page popup when the page hides or covers it. */
+.frame-guard {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 2147483647;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 16px;
+  background: rgba(18, 18, 22, 0.94);
+  color: #fff;
+  font: 500 12.5px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.frame-guard[hidden] {
+  display: none;
+}
+
+.frame-guard p {
+  flex: 1;
+  margin: 0;
+}
+
+.frame-guard button {
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: #fff;
+  color: #111;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -9,6 +9,8 @@ const OPTIONAL_ORIGINS = ['https://*/*', 'http://*/*']
 const OFFSCREEN_PAGE = 'offscreen.html'
 const TOP_FRAME = { frameId: 0 }
 const POPUP_FRAME_ID = 'securekey-popup-frame'
+// Kept equal to OWN_WINDOW_MESSAGE in src/utils/popup-frame.ts (the worker imports no shared chunks).
+const OWN_WINDOW_MESSAGE = 'POPUP_TO_WINDOW'
 const popupOpens = new Map<number, { nonce: string; expires: number }>()
 
 chrome.action.onClicked.addListener((tab) => {
@@ -41,6 +43,11 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
 
   if (message.type === 'POPUP_CLAIM') {
     sendResponse({ ok: claimPopup(sender.tab?.id, message.nonce) })
+    return false
+  }
+  if (message.type === OWN_WINDOW_MESSAGE) {
+    sendResponse({ ok: true })
+    void moveToOwnWindow(sender.tab?.id)
     return false
   }
   if (message.type === 'SECUREKEY_STATUS') {
@@ -178,7 +185,7 @@ async function openRoundedPopup(tab: chrome.tabs.Tab) {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id, frameIds: [0] },
       func: togglePopupFrame,
-      args: [POPUP_FRAME_ID, `${chrome.runtime.getURL('popup.html')}?open=${nonce}`],
+      args: [POPUP_FRAME_ID, `${chrome.runtime.getURL('popup.html')}?open=${nonce}`, await runId()],
     })
   } catch {
     popupOpens.delete(tab.id)
@@ -186,15 +193,40 @@ async function openRoundedPopup(tab: chrome.tabs.Tab) {
   }
 }
 
-function togglePopupFrame(frameId: string, popupUrl: string) {
+// Changes each time SecureKey is reloaded or updated (session storage is cleared then),
+// but not when Chrome merely restarts this worker after it was idle.
+const RUN_KEY = 'securekey.run.v1'
+
+async function runId(): Promise<string> {
+  try {
+    const stored: unknown = (await chrome.storage.session.get(RUN_KEY))[RUN_KEY]
+    if (typeof stored === 'string' && stored) return stored
+    const fresh = randomNonce()
+    await chrome.storage.session.set({ [RUN_KEY]: fresh })
+    return fresh
+  } catch {
+    return ''
+  }
+}
+
+function togglePopupFrame(frameId: string, popupUrl: string, run: string) {
   const existing = document.getElementById(frameId)
   if (existing) {
-    existing.dispatchEvent(new Event('securekey-close'))
-    return
+    if (existing.dataset.run === run) {
+      existing.dispatchEvent(new Event('securekey-close'))
+      return
+    }
+    // Left over from before SecureKey was reloaded or updated: that popup no longer
+    // works, so replace it now instead of making the user click twice.
+    existing.remove()
   }
   const frame = document.createElement('iframe')
   frame.id = frameId
+  frame.dataset.run = run
   frame.title = 'SecureKey'
+  // Fingerprint unlock runs WebAuthn inside this frame. Chrome allows that in a
+  // frame only when the frame is given these two features before it loads.
+  frame.allow = 'publickey-credentials-get; publickey-credentials-create'
   frame.src = popupUrl
   frame.style.cssText = [
     'position:fixed',
@@ -241,6 +273,19 @@ function randomNonce() {
   const bytes = new Uint8Array(16)
   crypto.getRandomValues(bytes)
   return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function moveToOwnWindow(tabId: number | undefined) {
+  if (tabId !== undefined) {
+    await chrome.scripting
+      .executeScript({ target: { tabId, frameIds: [0] }, func: closePopupFrame, args: [POPUP_FRAME_ID] })
+      .catch(() => undefined)
+  }
+  await openPopupWindow()
+}
+
+function closePopupFrame(frameId: string) {
+  document.getElementById(frameId)?.dispatchEvent(new Event('securekey-close'))
 }
 
 async function openPopupWindow() {

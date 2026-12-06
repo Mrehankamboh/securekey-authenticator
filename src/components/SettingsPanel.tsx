@@ -409,8 +409,8 @@ function FingerprintSetting() {
               : supported
                 ? enabled
                   ? 'The fingerprint sensor can open the vault. The master password still works.'
-                  : 'Optional. Uses the fingerprint you added in Windows Hello. There is still no password reset.'
-                : 'This device does not offer fingerprint or Windows Hello. The master password still opens the vault.'}
+                  : 'Optional. Uses Touch ID or Windows Hello on this device. There is still no password reset.'
+                : 'This device does not offer Touch ID or Windows Hello. The master password still opens the vault.'}
           </p>
         </div>
         {supported ? (
