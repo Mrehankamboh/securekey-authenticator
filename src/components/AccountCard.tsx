@@ -34,7 +34,7 @@ function AccountCardView({
 
   if (layout === 'dashboard') {
     return (
-      <article className="widget sheen">
+      <article className="widget sheen" data-flip={account.id}>
         <div className="flex items-center gap-2.5">
           {onSelect ? (
             <input
@@ -73,10 +73,11 @@ function AccountCardView({
   }
 
   return (
-    <article className="group-row">
+    <article className="group-row" data-flip={account.id}>
       {onSelect ? (
         <input
           type="checkbox"
+          className="motion-pop"
           checked={selected === true}
           aria-label={`Select ${account.issuer}`}
           onChange={() => onSelect(account.id)}
@@ -90,7 +91,7 @@ function AccountCardView({
         </span>
       </button>
       {editing ? (
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="motion-pop flex shrink-0 items-center gap-1">
           {onEdit ? (
             <button type="button" aria-label={`Edit ${account.issuer}`} title="Edit" onClick={() => onEdit(account.id)} className="icon-btn icon-btn-sm">
               <Pencil size={13} aria-hidden="true" />

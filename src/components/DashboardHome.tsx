@@ -16,6 +16,7 @@ import { useState, type ReactNode } from 'react'
 import { AccountCard } from '@/components/AccountCard'
 import { BrandMark } from '@/components/BrandMark'
 import { EmptyState } from '@/components/EmptyState'
+import { useFlipList } from '@/hooks/useFlipList'
 import { SearchBar } from '@/components/SearchBar'
 import { Wallpaper } from '@/components/Wallpaper'
 import type { SortMode } from '@/services/account-organize'
@@ -169,6 +170,7 @@ function FilterMenu(props: DashboardHomeProps) {
 }
 
 function HomeBody(props: DashboardHomeProps) {
+  const gridRef = useFlipList<HTMLDivElement>(props.visible.map((account) => account.id).join(','))
   return (
     <div className="space-y-3">
       {props.status ? (
@@ -203,7 +205,7 @@ function HomeBody(props: DashboardHomeProps) {
           ) : null}
         </div>
       ) : (
-        <div className="widget-grid">
+        <div ref={gridRef} className="widget-grid">
           {props.visible.map((account) => (
             <AccountCard
               key={account.id}

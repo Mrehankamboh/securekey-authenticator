@@ -39,6 +39,7 @@ export function OTPDisplay({
   if (hero) {
     return (
       <p
+        key={shown}
         className={[
           'otp-hero',
           size === 'detail' || large ? 'otp-hero-lg' : size === 'widget' || compact ? 'otp-hero-widget' : '',

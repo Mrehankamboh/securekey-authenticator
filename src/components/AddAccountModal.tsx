@@ -7,6 +7,7 @@ import { VaultWriteError } from '@/services/storage.service'
 import { VaultError } from '@/services/vault.service'
 import type { AccountFieldErrors, AccountFormValues } from '@/utils/validation'
 import { hasFieldErrors, validateAccountForm } from '@/utils/validation'
+import { closeDialogWithMotion } from '@/utils/motion'
 
 interface AddAccountModalProps {
   mode: 'add' | 'edit'
@@ -117,8 +118,12 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
           : 'w-[30rem] max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)]'
       }
       onClose={onClose}
+      onCancel={(event) => {
+        event.preventDefault()
+        closeDialogWithMotion(dialogRef.current)
+      }}
       onClick={(event) => {
-        if (event.target === dialogRef.current) dialogRef.current?.close()
+        if (event.target === dialogRef.current) closeDialogWithMotion(dialogRef.current)
       }}
     >
       <form
@@ -143,7 +148,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
             type="button"
             aria-label="Close"
             title="Close"
-            onClick={() => dialogRef.current?.close()}
+            onClick={() => closeDialogWithMotion(dialogRef.current)}
             className="icon-btn icon-btn-sm"
           >
             <X size={14} aria-hidden="true" />
@@ -324,7 +329,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
         <div className="flex shrink-0 justify-end gap-2 border-t border-[var(--hairline)] px-5 py-3">
           <button
             type="button"
-            onClick={() => dialogRef.current?.close()}
+            onClick={() => closeDialogWithMotion(dialogRef.current)}
             className="btn btn-glass"
           >
             Cancel
