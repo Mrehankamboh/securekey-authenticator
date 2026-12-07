@@ -6,11 +6,13 @@ Version 1.0.0 is prepared for manual Chrome Web Store review. The built extensio
 
 ## Screenshots
 
-The pictures below are the real popup and dashboard, shown with sample accounts for documentation. They are not a saved vault, and the codes are not usable secrets.
+The pictures below are the real popup and dashboard, shown with a sample account for documentation. They are not a saved vault, and the codes are not usable secrets.
 
-![SecureKey popup with live codes, a countdown, and the add-account bar](docs/images/popup.png)
+![SecureKey popup with a live code, a countdown, and the add-account bar](docs/images/popup.png)
 
-![SecureKey dashboard with the account list, quick actions, and security status](docs/images/dashboard.png)
+![SecureKey dashboard with the account, search, and sidebar](docs/images/dashboard.png)
+
+![SecureKey dashboard layout while locked](docs/images/layout.png)
 
 ## Features
 
