@@ -97,6 +97,11 @@ try {
       guard.includes('stopImmediatePropagation') &&
       popupMain.includes('installFrameGuard()'),
   )
+  const guardModule = await server.ssrLoadModule('/src/popup/frame-guard.ts')
+  check(
+    'the popup edit sheet still receives Cancel, Save, and Close',
+    guard.includes('eventInOpenDialog') && guardModule.eventInOpenDialog(null) === false,
+  )
   check(
     'fingerprint unlock works in the in-page popup or moves to its own window',
     worker.includes("frame.allow = 'publickey-credentials-get; publickey-credentials-create'") &&

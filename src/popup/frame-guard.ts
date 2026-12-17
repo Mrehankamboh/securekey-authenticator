@@ -32,7 +32,14 @@ type VisibilityEntry = IntersectionObserverEntry & { isVisible?: boolean }
 
 export interface FrameGuard {
   /** True when input at this time would reach the app. */
-  accepts(kind: 'pointer' | 'key', now?: number): boolean
+  accepts(kind: 'pointer' | 'key', now?: number, event?: Event): boolean
+}
+
+/** True when the event is aimed at a dialog this popup opened itself. */
+export function eventInOpenDialog(target: EventTarget | null): boolean {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) return false
+  const dialog = target.closest('dialog')
+  return dialog instanceof HTMLDialogElement && dialog.open
 }
 
 export function installFrameGuard(): FrameGuard | null {
@@ -42,8 +49,15 @@ export function installFrameGuard(): FrameGuard | null {
   let notice: HTMLElement | null = null
 
   const sizeOk = () => window.innerWidth >= MIN_SIDE && window.innerHeight >= MIN_SIDE
-  const accepts = (kind: 'pointer' | 'key', now = performance.now()) => {
-    if (visibleSince === null || !sizeOk()) return false
+  const accepts = (kind: 'pointer' | 'key', now = performance.now(), event?: Event) => {
+    if (!sizeOk()) return false
+    // The edit and add sheets are modal dialogs. Their backdrop covers this
+    // document, so the visibility watcher reports the same "covered" state it
+    // uses when a website hides the frame. The click still landed on our own
+    // dialog, which a covering page would not do, so Cancel, Save, and Close
+    // have to go through.
+    if (event && eventInOpenDialog(event.target)) return true
+    if (visibleSince === null) return false
     return kind === 'key' || now - visibleSince >= SETTLE_MS
   }
 
@@ -91,7 +105,7 @@ export function installFrameGuard(): FrameGuard | null {
   const onNotice = (event: Event) => notice !== null && event.target instanceof Node && notice.contains(event.target)
 
   const stop = (event: Event, kind: 'pointer' | 'key') => {
-    if (onNotice(event) || accepts(kind, event.timeStamp)) return
+    if (onNotice(event) || accepts(kind, event.timeStamp, event)) return
     event.preventDefault()
     event.stopImmediatePropagation()
     // A click in the first moment after opening is just ignored. A click while the
