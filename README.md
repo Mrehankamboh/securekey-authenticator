@@ -2,7 +2,7 @@
 
 SecureKey Authenticator is a local-first two-factor authentication extension for Chrome. It generates time-based one-time passwords on this device and encrypts saved accounts with a master password. It does not send secrets to a server, and it does not include cloud sync.
 
-Landing page: https://securekey-authenticator-jet.vercel.app
+Landing page: https://securekeyauthenticator.vercel.app
 
 Version 1.0.0 is prepared for manual Chrome Web Store review. The built extension in `dist/` is committed so it can be loaded unpacked. Nothing in this repository uploads it to the store.
 
