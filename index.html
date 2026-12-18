@@ -3,14 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SecureKey Authenticator</title>
-    <link rel="icon" href="/icons/icon32.png" />
+    <meta
+      name="description"
+      content="SecureKey is a local-first Chrome extension. It creates time-based verification codes on this computer and stores accounts in an encrypted vault. There is no cloud sync."
+    />
+    <title>SecureKey Authenticator | Local two-factor codes</title>
+    <meta property="og:title" content="SecureKey Authenticator" />
+    <meta
+      property="og:description"
+      content="Local-first two-factor codes for Chrome. Accounts stay on this computer in an encrypted vault."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/icons/icon128.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="SecureKey Authenticator" />
+    <meta
+      name="twitter:description"
+      content="Local-first two-factor codes for Chrome. Accounts stay on this computer in an encrypted vault."
+    />
+    <meta name="twitter:image" content="/icons/icon128.png" />
+    <link rel="icon" href="/icons/icon32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/icon128.png" />
   </head>
   <body>
-    <main>
-      <h1>SecureKey Authenticator</h1>
-      <p><a href="/popup.html">Open popup</a></p>
-      <p><a href="/dashboard.html">Open dashboard</a></p>
-    </main>
+    <div id="root"></div>
+    <script type="module" src="/src/landing/main.tsx"></script>
   </body>
 </html>
