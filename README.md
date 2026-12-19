@@ -130,6 +130,8 @@ The built extension is in the `dist` folder on this repository. Download or clon
 3. Choose **Load unpacked** and select the `dist` folder. Do not select the project root.
 4. Pin SecureKey, then open it and create your own master password.
 
+On this computer, `npm run load:chrome` opens `chrome://extensions`. If SecureKey is already loaded from `dist`, leave it loaded and use the reload icon on the SecureKey card. Do not remove it.
+
 Each computer keeps its own accounts. This folder does not contain anyone's vault. A developer can rebuild it with `npm install` and `npm run build`.
 
 After a later build, use the reload icon on the SecureKey card. Do not remove the extension if you want to keep the encrypted vault.

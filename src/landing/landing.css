@@ -371,6 +371,28 @@ html:not(.page-ready) .hero-visual img {
   box-shadow: 0 18px 42px rgba(29, 78, 216, 0.28);
 }
 
+.install-steps {
+  display: grid;
+  gap: 1rem;
+}
+
+.install-step {
+  position: relative;
+  padding: 2.1rem 1.1rem 1.25rem;
+}
+
+@media (min-width: 48rem) {
+  .install-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 60rem) {
+  .install-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .how-card,
 .migrate-banner {
   transition:

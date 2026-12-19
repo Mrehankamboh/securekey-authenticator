@@ -6,7 +6,7 @@ const steps = [
   {
     icon: Download,
     title: 'Install SecureKey',
-    body: 'Load the built extension in Chrome.',
+    body: 'Download the extension, then load the unzipped folder in Chrome.',
   },
   {
     icon: Shield,

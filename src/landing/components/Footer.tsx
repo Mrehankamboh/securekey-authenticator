@@ -1,6 +1,7 @@
 import { Container } from '@/landing/components/Container'
 import { ExtensionIcon } from '@/landing/components/ExtensionIcon'
 import type { NavItem } from '@/landing/components/Nav'
+import { EXTENSION_ZIP } from '@/landing/links'
 import shieldArt from '@/landing/footer-shield.png'
 
 export function Footer({ repo, items }: { repo: string; items: NavItem[] }) {
@@ -31,6 +32,9 @@ export function Footer({ repo, items }: { repo: string; items: NavItem[] }) {
             <div>
               <p className="footer-label">Project</p>
               <div className="footer-links">
+                <a href={EXTENSION_ZIP} className="footer-link">
+                  Download the extension
+                </a>
                 <a href={repo} className="footer-link" target="_blank" rel="noreferrer">
                   GitHub
                 </a>

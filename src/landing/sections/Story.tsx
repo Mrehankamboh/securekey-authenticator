@@ -4,6 +4,10 @@ import faqMark from '@/landing/faq-mark.png'
 
 const questions = [
   {
+    q: 'How do I install SecureKey in Chrome?',
+    a: 'Download the extension from this page and unzip it. Open chrome://extensions, turn on Developer mode, choose Load unpacked, and select the unzipped folder that contains manifest.json. Chrome does not install this extension from the website by itself.',
+  },
+  {
     q: 'What is SecureKey Authenticator?',
     a: 'SecureKey is a local-first Chrome extension. It creates time-based verification codes on this computer and keeps the accounts in an encrypted vault. It does not sync those accounts to a server.',
   },

@@ -80,8 +80,11 @@ export function Hero({ items }: { items: NavItem[] }) {
               SecureKey helps you manage your two-factor authentication codes with a private, encrypted authenticator
               built for simplicity and control.
             </p>
-            <div className="mt-6">
-              <Button href="#features" compact className="bg-[#3b82f6]">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Button href="#install" compact className="bg-[#3b82f6]">
+                Install in Chrome
+              </Button>
+              <Button href="#features" compact variant="ghost">
                 Explore Features
                 <span aria-hidden="true" className="ml-1.5">
                   →

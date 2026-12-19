@@ -5,6 +5,7 @@ import { RefreshVeil } from '@/landing/components/RefreshVeil'
 import { Features } from '@/landing/sections/Features'
 import { Hero } from '@/landing/sections/Hero'
 import { HowItWorks } from '@/landing/sections/HowItWorks'
+import { Install } from '@/landing/sections/Install'
 import { Security } from '@/landing/sections/Security'
 import { Story } from '@/landing/sections/Story'
 import { REPO } from '@/landing/links'
@@ -13,6 +14,7 @@ const NAV = [
   { label: 'Features', href: '#features' },
   { label: 'Security', href: '#security' },
   { label: 'How It Works', href: '#how-it-works' },
+  { label: 'Install', href: '#install' },
   { label: 'FAQ', href: '#faq' },
 ]
 
@@ -45,6 +47,7 @@ export function LandingPage() {
         <Features />
         <Security />
         <HowItWorks />
+        <Install />
         <Story />
       </main>
       <Footer repo={REPO} items={NAV} />

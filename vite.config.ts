@@ -3,11 +3,37 @@ import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { packExtensionZip } from './scripts/pack-extension.mjs'
 
 const root = dirname(fileURLToPath(import.meta.url))
 
+function extensionZipPlugin() {
+  return {
+    name: 'securekey-extension-zip',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = req.url?.split('?')[0]
+        if (path !== '/securekey-extension.zip') {
+          next()
+          return
+        }
+        try {
+          const zip = packExtensionZip(resolve(root, 'dist'))
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'application/zip')
+          res.setHeader('Content-Disposition', 'attachment; filename="securekey-extension.zip"')
+          res.end(zip)
+        } catch {
+          res.statusCode = 500
+          res.end('The extension package is unavailable.')
+        }
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), extensionZipPlugin()],
   resolve: {
     alias: {
       '@': resolve(root, 'src'),

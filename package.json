@@ -7,7 +7,8 @@
     "dev": "vite",
     "test": "node scripts/phase2-checks.mjs && node scripts/phase3-checks.mjs && node scripts/phase4-checks.mjs && node scripts/phase5-checks.mjs && node scripts/phase6-checks.mjs && node scripts/phase7-checks.mjs && node scripts/phase8-checks.mjs && node scripts/phase9-checks.mjs && node scripts/phase10-checks.mjs && node scripts/phase11-checks.mjs",
     "build": "tsc --noEmit && vite build && node scripts/verify-dist.mjs",
-    "build:landing": "tsc --noEmit && vite build --config vite.landing.config.ts",
+    "build:landing": "tsc --noEmit && vite build --config vite.landing.config.ts && node scripts/pack-extension.mjs",
+    "load:chrome": "node scripts/load-chrome.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -11,18 +11,22 @@ export function Button({
   variant = 'solid',
   href,
   external = false,
+  download,
   tabIndex,
   compact = false,
   children,
   className,
+  onClick,
 }: {
   variant?: keyof typeof variants
   href?: string
   external?: boolean
+  download?: string
   tabIndex?: number
   compact?: boolean
   children: ReactNode
   className?: string
+  onClick?: () => void
 }) {
   const reduce = useReducedMotion()
   const motionProps = reduce ? {} : { whileHover: { y: -2 }, whileTap: { scale: 0.98 } }
@@ -45,6 +49,8 @@ export function Button({
         href={href}
         className={classes}
         tabIndex={tabIndex}
+        download={download}
+        onClick={onClick}
         {...motionProps}
         {...(external ? { target: '_blank', rel: 'noreferrer' } : undefined)}
       >
@@ -54,7 +60,7 @@ export function Button({
   }
 
   return (
-    <motion.button type="button" className={classes} {...motionProps}>
+    <motion.button type="button" className={classes} onClick={onClick} {...motionProps}>
       {content}
     </motion.button>
   )
