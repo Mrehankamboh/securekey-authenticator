@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/utils/cn'
-import { Button } from '@/landing/components/Button'
 
 export type NavItem = { label: string; href: string; external?: boolean }
 
 const NAV_QUERY = '(min-width: 60rem)'
 
-export function Nav({ items, action }: { items: NavItem[]; action: NavItem }) {
+export function Nav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState(false)
   const [wide, setWide] = useState(false)
   const [stuck, setStuck] = useState(false)
@@ -95,14 +94,6 @@ export function Nav({ items, action }: { items: NavItem[]; action: NavItem }) {
                   {item.label}
                 </a>
               ))}
-              <Button
-                href={action.href}
-                external={action.external}
-                tabIndex={shown ? undefined : -1}
-                className="w-full nav:w-auto"
-              >
-                {action.label}
-              </Button>
             </div>
           </nav>
         </div>

@@ -8,7 +8,7 @@ import lockArt from '@/landing/hero-lock.jpg'
 
 const facts = ['AES-256-GCM', 'Local only', 'TOTP codes']
 
-export function Hero({ items, repo }: { items: NavItem[]; repo: string }) {
+export function Hero({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -70,7 +70,7 @@ export function Hero({ items, repo }: { items: NavItem[]; repo: string }) {
             </AnimatePresence>
           </div>
 
-          <Reveal className="my-auto max-w-[36rem] pt-10 layout:pt-8">
+          <Reveal className="my-auto max-w-[36rem] pt-10 layout:pt-8" delay={0.72}>
             <h1 className="hero-title font-display font-semibold tracking-[-0.045em] text-white">
               Your Digital Security.
               <br />
@@ -81,7 +81,7 @@ export function Hero({ items, repo }: { items: NavItem[]; repo: string }) {
               built for simplicity and control.
             </p>
             <div className="mt-6">
-              <Button href="#features" compact className="bg-[#3b82f6] hover:bg-[#5b9bff]">
+              <Button href="#features" compact className="bg-[#3b82f6]">
                 Explore Features
                 <span aria-hidden="true" className="ml-1.5">
                   →
@@ -104,12 +104,6 @@ export function Hero({ items, repo }: { items: NavItem[]; repo: string }) {
 
         <div className="hero-visual relative min-h-[460px] layout:min-h-full">
           <img src={lockArt} alt="A blue padlock set in a glowing shield" width={1200} height={1400} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover object-center" />
-          <Button href={repo} external compact className="absolute top-5 right-5 z-20 bg-[#3b82f6] hover:bg-[#5b9bff] layout:top-6 layout:right-8">
-            View the project
-            <span aria-hidden="true" className="ml-1">
-              →
-            </span>
-          </Button>
         </div>
       </div>
     </section>

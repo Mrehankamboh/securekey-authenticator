@@ -9,7 +9,7 @@ const questions = [
   },
   {
     q: 'How does two-factor authentication work?',
-    a: 'After you add an account, SecureKey generates a TOTP code on this device. A code can use SHA-1, SHA-256, or SHA-512, with 6 or 8 digits, and a 30 or 60 second period. A countdown shows how long the current code remains.',
+    a: 'After you add an account, SecureKey generates a TOTP code on this device. A code can use SHA-1, SHA-256, or SHA-512, with 6, 7, or 8 digits, and a 30 or 60 second period. A countdown shows how long the current code remains.',
   },
   {
     q: 'Does SecureKey store my accounts locally?',
@@ -41,7 +41,7 @@ const questions = [
   },
   {
     q: 'What happens when my vault is locked?',
-    a: 'The accounts stay hidden until you unlock them with the master password. Locking removes the session key, and the encrypted vault stays on this computer. A new install locks after 1 minute without use. You can choose 5, 15, or 30 minutes. Fingerprint or Windows Hello can unlock this device, and it is optional.',
+    a: 'The accounts stay hidden until you unlock them with the master password. Locking removes the session key, and the encrypted vault stays on this computer. A new install locks after 1 minute without use. You can choose 1, 5, 15, or 30 minutes. Touch ID or Windows Hello can unlock this device. It is optional, and the master password still works.',
   },
 ]
 
@@ -54,14 +54,13 @@ export function Story() {
             <h2 id="faq-title" className="section-title mt-0">
               Frequently Asked Questions
             </h2>
-            <div className="mt-8 border-t border-white/10">
+            <div className="mt-8">
               {questions.map((item) => (
-                <details key={item.q} name="faq" className="faq-item group border-b border-white/10">
+                <details key={item.q} name="faq" className="faq-item">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-[0.98rem] font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                     {item.q}
-                    <span className="relative size-5 shrink-0 text-[#7eb6ff]" aria-hidden="true">
-                      <span className="absolute inset-0 text-center text-xl leading-5 group-open:hidden">+</span>
-                      <span className="absolute inset-0 hidden text-center text-xl leading-5 group-open:block">−</span>
+                    <span className="faq-plus" aria-hidden="true">
+                      +
                     </span>
                   </summary>
                   <div className="faq-panel">
@@ -69,6 +68,7 @@ export function Story() {
                       <p className="max-w-[40rem] pb-4 text-sm leading-relaxed text-[#9aa6b8]">{item.a}</p>
                     </div>
                   </div>
+                  <span className="faq-rule" aria-hidden="true" />
                 </details>
               ))}
             </div>

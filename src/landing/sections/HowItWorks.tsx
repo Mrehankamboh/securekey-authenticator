@@ -40,7 +40,7 @@ export function HowItWorks() {
             const Icon = step.icon
             return (
               <li key={step.title}>
-                <Reveal className="glow-card how-card h-full">
+                <Reveal lift className="glow-card how-card h-full">
                   <span className="how-num">{index + 1}</span>
                   <span className="how-icon" aria-hidden="true">
                     <Icon className="size-8" strokeWidth={1.7} />
@@ -52,7 +52,7 @@ export function HowItWorks() {
             )
           })}
         </ol>
-        <Reveal className="migrate-banner">
+        <Reveal lift className="migrate-banner">
           <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-[#1a73e8]" aria-hidden="true">
             G
           </span>

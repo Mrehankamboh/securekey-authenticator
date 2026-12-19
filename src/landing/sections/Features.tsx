@@ -21,7 +21,7 @@ const features = [
   {
     icon: QrCode,
     title: 'QR Code Setup',
-    body: 'Add accounts using QR codes.',
+    body: 'Add an account from a TOTP QR code.',
   },
   {
     icon: Shield,
