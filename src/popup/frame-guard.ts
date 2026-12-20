@@ -35,11 +35,16 @@ export interface FrameGuard {
   accepts(kind: 'pointer' | 'key', now?: number, event?: Event): boolean
 }
 
+/** The open dialog (an add or edit sheet) the event is aimed at, if any. */
+export function openDialogFor(target: EventTarget | null): HTMLDialogElement | null {
+  if (typeof Element === 'undefined' || !(target instanceof Element)) return null
+  const dialog = target.closest('dialog')
+  return dialog instanceof HTMLDialogElement && dialog.open ? dialog : null
+}
+
 /** True when the event is aimed at a dialog this popup opened itself. */
 export function eventInOpenDialog(target: EventTarget | null): boolean {
-  if (typeof Element === 'undefined' || !(target instanceof Element)) return false
-  const dialog = target.closest('dialog')
-  return dialog instanceof HTMLDialogElement && dialog.open
+  return openDialogFor(target) !== null
 }
 
 export function installFrameGuard(): FrameGuard | null {
@@ -47,18 +52,23 @@ export function installFrameGuard(): FrameGuard | null {
 
   let visibleSince: number | null = null
   let notice: HTMLElement | null = null
+  // The add and edit sheets are modal dialogs. Their backdrop covers the rest of
+  // the document, so the document itself reads as covered while one is open.
+  // Each open dialog is therefore watched on its own: input aimed at a sheet
+  // counts only when that sheet is plainly visible. A page that fades or covers
+  // the frame hides the sheet too, so its clicks still stop here.
+  const dialogSince = new Map<Element, number | null>()
 
   const sizeOk = () => window.innerWidth >= MIN_SIDE && window.innerHeight >= MIN_SIDE
+  const sinceFor = (event?: Event) => {
+    const dialog = event ? openDialogFor(event.target) : null
+    return dialog ? (dialogSince.get(dialog) ?? null) : visibleSince
+  }
   const accepts = (kind: 'pointer' | 'key', now = performance.now(), event?: Event) => {
     if (!sizeOk()) return false
-    // The edit and add sheets are modal dialogs. Their backdrop covers this
-    // document, so the visibility watcher reports the same "covered" state it
-    // uses when a website hides the frame. The click still landed on our own
-    // dialog, which a covering page would not do, so Cancel, Save, and Close
-    // have to go through.
-    if (event && eventInOpenDialog(event.target)) return true
-    if (visibleSince === null) return false
-    return kind === 'key' || now - visibleSince >= SETTLE_MS
+    const since = sinceFor(event)
+    if (since === null) return false
+    return kind === 'key' || now - since >= SETTLE_MS
   }
 
   const supported =
@@ -68,19 +78,38 @@ export function installFrameGuard(): FrameGuard | null {
   if (supported) {
     const observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[entries.length - 1] as VisibilityEntry | undefined
-        if (!entry) return
-        const shown = entry.isVisible === true && entry.isIntersecting && entry.intersectionRatio >= 0.98
-        if (!shown) {
-          visibleSince = null
-          return
+        for (const entry of entries as VisibilityEntry[]) {
+          const shown = entry.isVisible === true && entry.isIntersecting && entry.intersectionRatio >= 0.98
+          if (entry.target !== document.documentElement) {
+            dialogSince.set(entry.target, shown ? (dialogSince.get(entry.target) ?? entry.time) : null)
+            continue
+          }
+          if (!shown) {
+            visibleSince = null
+            continue
+          }
+          visibleSince ??= entry.time
+          if (notice) notice.hidden = true
         }
-        visibleSince ??= entry.time
-        if (notice) notice.hidden = true
       },
       { threshold: [0, 0.98, 1], trackVisibility: true, delay: 100 } as IntersectionObserverInit,
     )
     observer.observe(document.documentElement)
+    // Sheets are added by React when they open; watch each one as it appears.
+    const watchDialogs = () => {
+      for (const dialog of document.querySelectorAll('dialog')) {
+        if (dialogSince.has(dialog)) continue
+        dialogSince.set(dialog, null)
+        observer.observe(dialog)
+      }
+      for (const dialog of dialogSince.keys()) {
+        if (dialog.isConnected) continue
+        observer.unobserve(dialog)
+        dialogSince.delete(dialog)
+      }
+    }
+    new MutationObserver(watchDialogs).observe(document.documentElement, { childList: true, subtree: true })
+    watchDialogs()
   }
 
   const showNotice = () => {
@@ -97,8 +126,10 @@ export function installFrameGuard(): FrameGuard | null {
         void openInOwnWindow()
       })
       notice.append(text, button)
-      document.body.append(notice)
     }
+    // Inside an open sheet the note must sit in the sheet, or the sheet hides it.
+    const host = document.querySelector('dialog[open]') ?? document.body
+    if (notice.parentElement !== host) host.append(notice)
     notice.hidden = false
   }
 
@@ -110,7 +141,7 @@ export function installFrameGuard(): FrameGuard | null {
     event.stopImmediatePropagation()
     // A click in the first moment after opening is just ignored. A click while the
     // page hides or covers the popup gets the note, if any part of it can be seen.
-    if ((event.type === 'pointerdown' || event.type === 'keydown') && (visibleSince === null || !sizeOk())) showNotice()
+    if ((event.type === 'pointerdown' || event.type === 'keydown') && (sinceFor(event) === null || !sizeOk())) showNotice()
   }
 
   for (const type of POINTER_EVENTS) window.addEventListener(type, (event) => stop(event, 'pointer'), { capture: true })
