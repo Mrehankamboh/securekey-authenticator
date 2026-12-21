@@ -103,6 +103,12 @@ try {
     guard.includes('eventInOpenDialog') && guardModule.eventInOpenDialog(null) === false,
   )
   check(
+    'an open sheet takes input only while the sheet itself is visible',
+    guard.includes('observer.observe(dialog)') &&
+      guard.includes('dialogSince') &&
+      !/eventInOpenDialog\(event\.target\)\)\s*return true/.test(guard),
+  )
+  check(
     'fingerprint unlock works in the in-page popup or moves to its own window',
     worker.includes("frame.allow = 'publickey-credentials-get; publickey-credentials-create'") &&
       worker.includes("const OWN_WINDOW_MESSAGE = 'POPUP_TO_WINDOW'") &&
