@@ -1,9 +1,10 @@
 import { ArrowDownToLine, Check, Cloud, Lock, Pencil, PanelsTopLeft, Plus } from 'lucide-react'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { AccountCard } from '@/components/AccountCard'
 import { LoginAssistant } from '@/components/LoginAssistant'
 import { AccountDetails } from '@/components/AccountDetails'
+import type { AccountFormDraft } from '@/components/AddAccountModal'
 const AddAccountModal = lazy(() => import('@/components/AddAccountModal').then((module) => ({ default: module.AddAccountModal })))
 const ImportAccounts = lazy(() => import('@/components/ImportAccounts').then((module) => ({ default: module.ImportAccounts })))
 import { BrandMark } from '@/components/BrandMark'
@@ -38,7 +39,9 @@ type Surface = 'popup' | 'dashboard'
 
 type Screen = { name: 'list' } | { name: 'details'; accountId: string }
 
-type ModalState = { mode: 'add'; method: 'manual' | 'scan' } | { mode: 'edit'; accountId: string } | null
+type FormState = ({ mode: 'add'; method: 'manual' | 'scan' } | { mode: 'edit'; accountId: string }) & { draft?: AccountFormDraft }
+
+type ModalState = FormState | null
 
 type Gate = 'loading' | VaultStatus | 'error'
 
@@ -48,6 +51,10 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   const [screen, setScreen] = useState<Screen>({ name: 'list' })
   const [modal, setModal] = useState<ModalState>(null)
   const [pendingAdd, setPendingAdd] = useState<'manual' | 'scan' | null>(null)
+  // The half-filled form on screen, and the one waiting for the vault to be unlocked again.
+  // Both live only in this page's memory and never hold the secret key.
+  const openForm = useRef<FormState | null>(null)
+  const [keptForm, setKeptForm] = useState<FormState | null>(null)
   const [status, setStatus] = useState('')
   const [gate, setGate] = useState<Gate>('loading')
   const [loadError, setLoadError] = useState('')
@@ -70,6 +77,18 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   useEffect(() => {
     void loadSettings().then(setSettings).catch(() => undefined)
   }, [])
+
+  /** Locking takes the form off the screen. Keep its text so it can come back after unlocking. */
+  const closeFormForLock = useCallback(() => {
+    if (openForm.current) setKeptForm(openForm.current)
+    openForm.current = null
+    setModal(null)
+  }, [])
+
+  function closeForm() {
+    openForm.current = null
+    setModal(null)
+  }
 
   useEffect(() => {
     let active = true
@@ -107,7 +126,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
     const onChanged = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
       if (area === 'session' && SESSION_STORAGE_KEY in changes && changes[SESSION_STORAGE_KEY]?.newValue == null) {
         setAccounts([])
-        setModal(null)
+        closeFormForLock()
         setScreen({ name: 'list' })
         setGate('locked')
         return
@@ -134,7 +153,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       void vaultService.status().then((next) => {
         if (next === 'unlocked') return
         setAccounts([])
-        setModal(null)
+        closeFormForLock()
         setScreen({ name: 'list' })
         setGate(next)
       })
@@ -219,7 +238,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
   function lockNow() {
     setAccounts([])
     setQuery('')
-    setModal(null)
+    closeFormForLock()
     setScreen({ name: 'list' })
     setGate('locked')
   }
@@ -251,7 +270,11 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       setModal({ mode: 'add', method })
       return
     }
-    setPendingAdd(method)
+    // A half-filled add form is already waiting: that one comes back instead of an empty one.
+    if (keptForm?.mode !== 'add') {
+      setKeptForm(null)
+      setPendingAdd(method)
+    }
     setView('home')
     setScreen({ name: 'list' })
   }
@@ -262,6 +285,15 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
     setModal({ mode: 'add', method: pendingAdd })
     setPendingAdd(null)
   }, [gate, pendingAdd])
+
+  // Bring back the form that was open when the vault locked. An edit only returns
+  // while its account is still there.
+  useEffect(() => {
+    if (gate !== 'unlocked' || !keptForm) return
+    setKeptForm(null)
+    if (keptForm.mode === 'edit' && !accounts.some((account) => account.id === keptForm.accountId)) return
+    setModal(keptForm)
+  }, [accounts, gate, keptForm])
 
   function changeView(next: DashboardView) {
     setPendingAdd(null)
@@ -369,7 +401,7 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
       await commit([account, ...accounts])
       setStatus('Account saved.')
     }
-    setModal(null)
+    closeForm()
   }
 
   const openAccount = useCallback((accountId: string) => {
@@ -553,7 +585,9 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
             ? gate === 'setup'
               ? 'Create the master password first. The add-account form opens after that.'
               : 'Unlock SecureKey first. The add-account form opens after that.'
-            : undefined
+            : keptForm
+              ? 'SecureKey locked while a form was open. Unlock it to get your text back.'
+              : undefined
         }
         fingerprint={gate === 'locked' && fingerprintOn}
         onFingerprint={() => void submitFingerprint()}
@@ -676,8 +710,13 @@ export function AuthenticatorApp({ surface }: { surface: Surface }) {
                 }
               : undefined
           }
+          draft={modal.draft}
+          onDraft={(draft) => {
+            const form: FormState = modal.mode === 'edit' ? { mode: 'edit', accountId: modal.accountId } : { mode: 'add', method: 'manual' }
+            openForm.current = draft ? { ...form, draft } : null
+          }}
           categories={categories}
-          onClose={() => setModal(null)}
+          onClose={closeForm}
           onSave={saveAccount}
         />
         </Suspense>

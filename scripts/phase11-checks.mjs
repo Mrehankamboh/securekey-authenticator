@@ -107,6 +107,12 @@ try {
   check('add forms open only through openAdd or after unlock', directAdds === 2 && app.includes("onManual={() => openAdd('manual')}") && app.includes("onScan={() => openAdd('scan')}"))
   check('a waiting add form opens once the vault is unlocked', /if \(gate !== 'unlocked' \|\| !pendingAdd\) return/.test(app))
   check('the lock screen says why it is shown', source('src/components/LockScreen.tsx').includes('notice ?'))
+
+  // An auto-lock closes an open form. Its text comes back after unlocking; the secret key never does.
+  const form = source('src/components/AddAccountModal.tsx')
+  check('every lock path keeps the text of an open form', (app.match(/closeFormForLock\(\)/g) ?? []).length === 3 && (app.match(/setModal\(null\)/g) ?? []).length === 2)
+  check('a kept form never holds the secret key', form.includes("values: Omit<AccountFormValues, 'secret'>") && form.includes('const { secret, ...rest } = values') && /\.\.\.draft\?\.values,\s*secret: '',/.test(form))
+  check('a kept edit returns only while its account exists', /keptForm\.mode === 'edit' && !accounts\.some/.test(app))
 } finally {
   await server.close()
 }
