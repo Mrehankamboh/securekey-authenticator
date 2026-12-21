@@ -9,10 +9,21 @@ import type { AccountFieldErrors, AccountFormValues } from '@/utils/validation'
 import { hasFieldErrors, validateAccountForm } from '@/utils/validation'
 import { closeDialogWithMotion } from '@/utils/motion'
 
+/** What is kept of a half-filled form when the vault locks. Never the secret key itself. */
+export interface AccountFormDraft {
+  values: Omit<AccountFormValues, 'secret'>
+  /** A secret key had been typed or scanned, so it has to be entered again. */
+  hadSecret: boolean
+}
+
 interface AddAccountModalProps {
   mode: 'add' | 'edit'
   surface: 'popup' | 'dashboard'
   initialValues?: Omit<AccountFormValues, 'secret'>
+  /** Text to put back after the vault locked while this form was open. */
+  draft?: AccountFormDraft
+  /** Reports the text worth keeping after every change, or null when nothing was changed. */
+  onDraft?: (draft: AccountFormDraft | null) => void
   categories?: string[]
   startMethod?: 'manual' | 'scan'
   onClose: () => void
@@ -35,7 +46,7 @@ const EMPTY_FORM: AccountFormValues = {
 
 const fieldClass = 'field h-9'
 
-export function AddAccountModal({ mode, surface, initialValues, categories = [], startMethod = 'manual', onClose, onSave }: AddAccountModalProps) {
+export function AddAccountModal({ mode, surface, initialValues, categories = [], startMethod = 'manual', draft, onDraft, onClose, onSave }: AddAccountModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const accountNameId = useId()
@@ -51,10 +62,12 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
   const [values, setValues] = useState<AccountFormValues>(() => ({
     ...EMPTY_FORM,
     ...initialValues,
+    ...draft?.values,
     secret: '',
   }))
   const [errors, setErrors] = useState<AccountFieldErrors>({})
   const [notice, setNotice] = useState('')
+  const [restored, setRestored] = useState(() => (draft ? restoredNotice(mode, draft) : ''))
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -63,9 +76,16 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
     dialog.showModal()
   }, [])
 
+  useEffect(() => {
+    onDraft?.(draftOf(values, { ...EMPTY_FORM, ...initialValues }, draft?.hadSecret === true))
+    // Only a change of the form's own text matters here.
+  }, [values])
+
   function update<K extends keyof AccountFormValues>(key: K, value: AccountFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }))
     setNotice('')
+    // The reminder to enter the secret key again stays until that is done.
+    if (key === 'secret' || !draft?.hadSecret) setRestored('')
   }
 
   function applyScan(parsed: ParsedOtpAuth) {
@@ -84,6 +104,7 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
     })
     setErrors({})
     setMethod('manual')
+    setRestored('')
     setNotice('QR code read. Review the account, then save it.')
   }
 
@@ -165,6 +186,12 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
                 Scan QR
               </TabButton>
             </div>
+          ) : null}
+
+          {restored ? (
+            <p role="status" className="note">
+              {restored}
+            </p>
           ) : null}
 
           {showScan ? <QrScanner onScanned={applyScan} /> : null}
@@ -347,6 +374,21 @@ export function AddAccountModal({ mode, surface, initialValues, categories = [],
       </form>
     </dialog>
   )
+}
+
+function draftOf(values: AccountFormValues, start: AccountFormValues, hadSecret: boolean): AccountFormDraft | null {
+  const { secret, ...rest } = values
+  const keys = Object.keys(rest) as (keyof typeof rest)[]
+  if (!secret && !hadSecret && keys.every((key) => rest[key] === start[key])) return null
+  return { values: rest, hadSecret: hadSecret || secret !== '' }
+}
+
+function restoredNotice(mode: 'add' | 'edit', draft: AccountFormDraft) {
+  const back = 'SecureKey locked while this form was open. Your text is back.'
+  if (!draft.hadSecret) return back
+  return mode === 'add'
+    ? `${back} Enter the secret key again.`
+    : `${back} If you were changing the secret key, enter it again.`
 }
 
 function TabButton({
